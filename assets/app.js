@@ -49,7 +49,7 @@ let toastTimer; function toast(t) { $('toast').textContent = t; $('toast').hidde
 /* ================= ผืนวาด ================= */
 /* ขนาดพิกเซลศิลป์: จอคมชัดสูงใช้ครึ่งขั้นได้ ต้นจะได้ไม่เล็กเกินไปบนจอเตี้ย */
 const pixStep = v => Math.max(1, dpr >= 2 ? Math.floor(v * 2) / 2 : Math.floor(v));
-/* ระดับซูมของสวน: จอแนวนอนเตี้ย, โทรศัพท์, คอม (เริ่มที่ช่องที่สอง) */
+/* ระดับซูมของสวน: จอแนวนอนเตี้ย, โทรศัพท์, คอม (เปิดสวนมาที่ช่องแรก เห็นทั้งหมู่บ้าน) */
 const zooms = () => innerHeight < 500 ? [.5, .67, 1, 1.5] : innerWidth < 700 ? [.67, 1, 1.5, 2] : [1, 2, 3, 4];
 function resize() {
     const r = $('stage').getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -493,7 +493,7 @@ $('giftBox').addEventListener('keydown', e => { if (e.key === 'Escape') foldCard
 $('openGift').onclick = openGift;
 
 /* ================= สวน ================= */
-const gv = { x: 0, zoom: 1, data: null, slots: [], hz: 0, sky: null, ground: null, fresh: 0, born: 0 };
+const gv = { x: 0, zoom: 0, data: null, slots: [], hz: 0, sky: null, ground: null, fresh: 0, born: 0 };
 /* สวนตัวอย่าง: [ป้าย, ทรง, สีต้น, หิมะ, ยอด, สียอด, สายพาด, สีสาย, ของแขวน, สีของ] */
 const SHOW = [['คลาสสิก', 0, 0, 1, 0, 1, 'lights', 0, ['ball', 'bell', 'cane', 'sock'], [0, 1]], ['ชมพูหวาน', 2, 3, 2, 4, 5, 'beads', 6, ['heart', 'bow', 'lolly', 'ball'], [5, 0, 6]], ['ราชินีหิมะ', 1, 2, 3, 3, 6, 'lights', 2, ['flake', 'icicle', 'drop', 'ball'], [3, 6]],
     ['ขนมหวาน', 0, 0, 0, 2, 0, 'tinsel', 0, ['ginger', 'cane', 'lolly', 'stripe'], [0, 5]], ['ฟ้าใส', 0, 1, 2, 1, 6, 'beads', 6, ['ball', 'flake', 'star', 'drop'], [3, 6]], ['ทองระยับ', 1, 0, 0, 0, 1, 'lights', 1, ['ball', 'star', 'bell', 'disco'], [1]],
@@ -591,7 +591,7 @@ async function go(v, code, push = true) {
     const n = ++navN; $('tag').hidden = true; drag = null; ptr = null;
     if (v === 'edit' && !treeId && !trees.length && view !== 'pick') v = 'pick';   // ยังไม่เคยมีต้น: ให้เลือกต้นก่อน
     if (v === 'grove' || v === 'home' || v === 'pick') { $('gvName').textContent = ''; try { await flush(); } catch { /* จะลองบันทึกใหม่ภายหลัง */ } }
-    try { if (v === 'grove') await loadGrove(code); if (v === 'gift') await loadGift(code); } catch (e) { toast(e.message); v = 'home'; code = ''; push = true; }
+    try { if (v === 'grove') { await loadGrove(code); gv.zoom = 0; } if (v === 'gift') await loadGift(code); } catch (e) { toast(e.message); v = 'home'; code = ''; push = true; }
     if (n !== navN) return; view = v; app.dataset.view = v; sprite = null; $('homeOld').hidden = !trees.length; if (v !== 'grove') $('hint').textContent = '';
     if (v === 'grove' && gv.data.pack) { code = gv.data.pack; if (!push) history.replaceState(null, '', urlOf(v, code)); }
     if (push) history.pushState(null, '', v === 'home' ? location.pathname : v === 'edit' || v === 'pick' ? location.pathname + (local ? '#' : '?') + v : urlOf(v, code));
