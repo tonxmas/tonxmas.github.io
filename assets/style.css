@@ -64,16 +64,6 @@ button { cursor: pointer; }
 .plain { background: var(--mist); color: var(--ink); } .plain:hover { background: var(--mist2); }
 .big:active { transform: translateY(1px); } .big:disabled { opacity: .5; cursor: default; }
 
-/* เลือกต้นก่อนเข้าตกแต่ง */
-.pick { grid-area: 1 / 1 / 3 / 2; display: none; overflow-y: auto; margin-top: 66px; padding: 14px 24px 40px; color: var(--ink); }
-#app[data-view=pick] { background: #e9f1fb; } [data-view=pick] .pick { display: block; } [data-view=pick] .stage { visibility: hidden; } [data-view=pick] .top h1 { color: var(--ink); }
-.pick > * { max-width: 1120px; margin-left: auto; margin-right: auto; }
-.pick h2 { margin-top: 0; margin-bottom: 2px; font: 700 clamp(26px, 3.4vw, 40px)/1.35 var(--head); } .pick p { margin-top: 0; margin-bottom: 20px; font-size: 17px; }
-.shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.shelf button { border: 0; border-radius: 18px; padding: 14px 8px 12px; background: #fff; display: flex; flex-direction: column; align-items: center; gap: 8px; font: 600 15.5px/1.4 var(--head); }
-.shelf button:hover { box-shadow: 0 0 0 3px var(--red); }
-.shelf canvas { width: min(100%, 226px); height: auto; display: block; }
-
 /* ของขวัญ: การ์ดเด้งจากกล่อง (--dx, --dy คือระยะจากการ์ดกลับไปที่กล่อง) */
 .gift { grid-area: 1 / 1 / 3 / 2; z-index: 2; position: relative; display: none; pointer-events: none; min-height: 0; min-width: 0; }
 [data-view=gift] .gift { display: block; }
@@ -114,8 +104,8 @@ button { cursor: pointer; }
 
 /* สวน */
 .bar { grid-area: 1 / 1 / 3 / 2; align-self: end; z-index: 2; display: none; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 16px 14px 22px; margin: 0 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px; background: #fff; color: var(--ink); }
-[data-view=grove] .bar { display: flex; }
-[data-view=grove] .hint { bottom: auto; top: 66px; }
+[data-view=grove] #groveBar, [data-view=pick] .choose { display: flex; }
+[data-view=grove] .hint, [data-view=pick] .hint { bottom: auto; top: 66px; }
 #app:not([data-view=edit]) .saved { display: none; }
 .bar h2 { margin: 0; font: 700 19px/1.4 var(--head); overflow-wrap: anywhere; } .bar p { margin: 0; color: var(--dim); font-size: 14.5px; }
 .sq { width: 46px; border: 0; border-radius: 14px; background: var(--mist); font: 700 20px/1 var(--head); } .sq:hover { background: var(--mist2); } .sq:disabled { opacity: .45; }
@@ -164,8 +154,7 @@ dialog::backdrop { background: rgba(6, 9, 30, .72); }
   .tools button { padding: 5px 8px; font-size: 13.5px; } .big { padding: 9px 8px; font-size: 15px; }
   .saved { top: 50px; right: 10px; } .hint { font-size: 13.5px; padding: 4px 12px; } [data-view=edit] .hint { bottom: 26px; }
   .bar { flex-direction: column; align-items: stretch; padding: 12px; margin: 0 10px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
-  .pick { margin-top: 54px; padding: 8px 14px 28px; } .pick p { font-size: 15.5px; margin-bottom: 14px; } .shelf { grid-template-columns: 1fr 1fr; gap: 10px; }
-  [data-view=grove] .hint { top: 54px; }
+  [data-view=grove] .hint, [data-view=pick] .hint { top: 54px; }
 }
 @media (max-width: 1080px) {
   .card { top: auto; bottom: calc(26px + env(safe-area-inset-bottom)); left: 50%; width: min(420px, calc(100% - 44px)); margin-left: calc(min(420px, 100% - 44px) / -2); translate: none; max-height: 66%; padding: 26px 18px 16px; gap: 10px; } .photo { height: min(150px, 20dvh); }
@@ -179,3 +168,7 @@ html:not([data-server]):not([data-cloud]) .online { display: none; }
 
 .home .acts .plain { background: #fff; }
 html[data-server] .offline, html[data-cloud] .offline { display: none; }
+/* เลือกต้นก่อนเข้าตกแต่ง */
+.choose { justify-self: center; width: min(560px, calc(100% - 20px)); margin-left: 0; margin-right: 0; padding: 14px; gap: 10px; }
+.choose div { flex: 1; min-width: 0; text-align: center; } .choose .big { flex: none; } .choose .sq { height: 48px; flex: none; }
+@media (max-width: 860px) { .choose { flex-flow: row wrap; align-items: center; padding: 12px; } .choose .big { flex: 1 0 100%; padding: 12px; } }

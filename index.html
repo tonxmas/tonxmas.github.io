@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&family=Mitr:wght@400;500&family=Mali:wght@400;600&family=Sriracha&family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <div id="app" data-view="load">
@@ -46,10 +46,11 @@
     </div>
   </section>
 
-  <section class="pick" id="pickBox" aria-labelledby="pickName">
-    <h2 id="pickName">เลือกต้นไม้ของคุณ</h2>
-    <p>แตะต้นที่ชอบเพื่อเริ่มแต่ง เปลี่ยนต้นได้อีกตอนตกแต่ง</p>
-    <div class="shelf" id="shelf"></div>
+  <section class="bar choose" id="pickBox" aria-label="เลือกต้นไม้">
+    <button type="button" class="sq" id="pickPrev" aria-label="ต้นก่อนหน้า">‹</button>
+    <div role="status"><h2 id="pickName"></h2><p id="pickNum"></p></div>
+    <button type="button" class="sq" id="pickNext" aria-label="ต้นถัดไป">›</button>
+    <button type="button" class="big red" id="pickOk">เลือกต้นนี้</button>
   </section>
 
   <section class="box" id="editBox" aria-label="กล่องของตกแต่ง">
@@ -101,11 +102,11 @@
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast" role="alert" hidden></div>
-<script src="assets/art.js?v=6"></script>
-<script src="assets/local.js?v=6"></script>
-<script src="assets/config.js?v=6"></script>
-<script src="assets/cloud.js?v=6"></script>
-<script src="assets/music.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/art.js?v=7"></script>
+<script src="assets/local.js?v=7"></script>
+<script src="assets/config.js?v=7"></script>
+<script src="assets/cloud.js?v=7"></script>
+<script src="assets/music.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 </body>
 </html>
