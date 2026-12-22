@@ -14,17 +14,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&family=Mitr:wght@400;500&family=Mali:wght@400;600&family=Sriracha&family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
 <div id="app" data-view="load">
   <header class="top">
-    <h1><a href="./" data-go="home">แต่งต้นคริสต์มาส</a></h1>
+    <h1><a href="./" data-go="home"><svg viewBox="0 0 13 12" width="22" height="20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h1v1H6zM5 1h3v1H5zM4 2h5v1H4zM3 3h7v1H3zM2 4h9v1H2zM1 5h11v1H1zM2 6h9v6H8V8H5v4H2z"/></svg><span>แต่งต้นคริสต์มาส</span></a></h1>
     <nav aria-label="หน้า">
       <a href="#edit" data-go="edit">ต้นของฉัน</a>
       <a href="#grove=public" data-go="grove" class="online">สวนกลาง</a>
       <button type="button" id="btnGroves">สวนกลุ่ม</button>
-      <button type="button" id="btnMusic" aria-pressed="false">เพลง</button>
+      <button type="button" id="btnMusic" aria-pressed="false" aria-label="เลือกเพลง"><svg viewBox="0 0 11 12" width="20" height="21" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h8v3H3zM3 3h2v6H3zM9 3h2v5H9zM1 8h4v3H1zM0 9h1v2H0zM7 7h4v3H7zM6 8h1v2H6z"/></svg><span>เพลง</span></button>
       <button type="button" id="btnMute" aria-label="เปิดเพลง"><svg viewBox="0 0 16 12" width="24" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 4h3v4H0zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM6 0h1v12H6z"/><path class="wave" d="M9 4h1v4H9zM11 2h1v1h-1zM12 3h1v6h-1zM11 9h1v1h-1z"/><path class="cross" d="M9 3h1v1H9zM10 4h1v1h-1zM11 5h2v2h-2zM13 4h1v1h-1zM14 3h1v1h-1zM10 7h1v1h-1zM9 8h1v1H9zM13 7h1v1h-1zM14 8h1v1h-1z"/></svg></button>
     </nav>
   </header>
@@ -61,8 +61,8 @@
       <button type="button" id="more">ต้นอื่นของฉัน</button>
     </div>
     <div class="tabs" role="tablist" id="tabs"></div>
-    <div class="colors" id="colors" role="group" aria-label="สี"></div>
-    <label class="size" id="sizeRow">ขนาด<input type="range" id="size" min="0" max="6" step="1" value="1"><output id="sizeOut" for="size"></output></label>
+    <div class="tune"><div class="colors" id="colors" role="group" aria-label="สี"></div>
+    <label class="size" id="sizeRow"><span>ขนาด</span><input type="range" id="size" min="0" max="6" step="1" value="1"><output id="sizeOut" for="size"></output></label></div>
     <div class="cells" id="cells"></div>
     <div class="acts">
       <button type="button" class="big red" id="btnGift">ส่งให้คนพิเศษ</button>
@@ -102,11 +102,11 @@
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast" role="alert" hidden></div>
-<script src="assets/art.js?v=7"></script>
-<script src="assets/local.js?v=7"></script>
-<script src="assets/config.js?v=7"></script>
-<script src="assets/cloud.js?v=7"></script>
-<script src="assets/music.js?v=7"></script>
-<script src="assets/app.js?v=7"></script>
+<script src="assets/art.js?v=8"></script>
+<script src="assets/local.js?v=8"></script>
+<script src="assets/config.js?v=8"></script>
+<script src="assets/cloud.js?v=8"></script>
+<script src="assets/music.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
 </body>
 </html>

@@ -47,12 +47,14 @@ addEventListener('visibilitychange', () => {
 let toastTimer; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3800); }
 
 /* ================= ผืนวาด ================= */
+/* ขนาดพิกเซลศิลป์: จอคมชัดสูงใช้ครึ่งขั้นได้ ต้นจะได้ไม่เล็กเกินไปบนจอเตี้ย */
+const step = v => Math.max(1, dpr >= 2 ? Math.floor(v * 2) / 2 : Math.floor(v));
 function resize() {
     const r = $('stage').getBoundingClientRect(); if (!r.width || !r.height) return;
     dpr = Math.max(1, devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    if (view === 'grove') S = Math.max(1, Math.round(gv.zoom * dpr)); else if (view === 'pick') S = Math.max(1, Math.floor(Math.min(cv.width / 214, ($('pickBox').getBoundingClientRect().top - r.top - (innerWidth <= 860 ? 92 : 104)) * dpr / 256))); else if (view === 'home') S = Math.max(1, Math.floor(Math.min(cv.width / 230, cv.height / (cv.height > cv.width ? 480 : 380)))); else {
-        const top = view === 'gift' ? (innerWidth <= 1080 ? 60 : 130) : innerWidth <= 860 ? 44 : 30;
-        S = Math.max(1, Math.floor(Math.min(cv.width / 214, (cv.height - top * dpr) / viewH(curDesign()))));
+    if (view === 'grove') S = Math.max(1, Math.round(gv.zoom * dpr)); else if (view === 'pick') S = step(Math.min(cv.width / 214, ($('pickBox').getBoundingClientRect().top - r.top - (innerWidth <= 860 ? 92 : 104)) * dpr / 256)); else if (view === 'home') S = Math.max(1, Math.floor(Math.min(cv.width / 230, cv.height / (cv.height > cv.width ? 480 : 380)))); else {
+        const top = view === 'gift' ? (innerWidth <= 1080 ? 60 : 130) : innerWidth <= 860 ? 50 : 30;
+        S = step(Math.min(cv.width / 214, (cv.height - top * dpr) / viewH(curDesign())));
     }
     W = Math.ceil(cv.width / S); H = Math.ceil(cv.height / S); nat.width = W; nat.height = H; nx.imageSmoothingEnabled = false;
     if (view === 'grove') { bgKey = ''; layoutGrove(); } else if (view === 'pick') { bgKey = ''; layoutPick(); } else if (view === 'home') { bgKey = ''; layoutHome(); } else { baseY = H - 40 - Math.max(0, Math.round((H - 300) * .3));
@@ -114,7 +116,7 @@ function layoutHome() {
     hm.pets = slim ? [] : [['snowman', 0, W >> 1, H - 34, 4]];
 }
 const SKY = 17, away = () => W + A.SLEIGH_W + 60;
-const sleighAt = t => { const u = still.matches ? .55 : (t / SKY + .42) % 1; return [Math.round(u * away() - A.SLEIGH_W), Math.round(H * (hm.slim ? .085 : .07) + Math.sin(u * 7) * H * .022)]; };
+const sleighAt = t => { const u = still.matches ? .55 : (t / SKY + .42) % 1; return [Math.round(u * away() - A.SLEIGH_W), !hm.slim && innerHeight < 500 ? -200 : Math.round(Math.max(H * (hm.slim ? .085 : .07), hm.slim ? 58 * dpr / S : 0) + Math.sin(u * 7) * H * .022)]; };
 function drawHome(t) {
     if (!bg) return; const now = still.matches ? 0 : t - (hm.t0 = hm.t0 || t);
     nx.drawImage(bg.c, 0, 0);
@@ -224,6 +226,8 @@ function paintCursor(t) {
 }
 
 /* ---------- กล่องของตกแต่ง ---------- */
+/* จอโทรศัพท์: คำแนะนำขึ้นแล้วจางไป ไม่บังของใต้ต้น เริ่มนับใหม่เมื่อข้อความเปลี่ยน */
+let hintWas = ''; new MutationObserver(() => { const h = $('hint'); if (h.textContent === hintWas) return; hintWas = h.textContent; h.style.animation = 'none'; void h.offsetWidth; h.style.animation = ''; }).observe($('hint'), { childList: true });
 const TABS = [['tree', 'ต้นไม้'], ['hang', 'ของแขวน'], ['str', 'สายพาด'], ['ground', 'ใต้ต้น'], ['top', 'ยอด'], ['scene', 'ฉาก']];
 const FORMS = ['คลาสสิก', 'สูงเพรียว', 'ฟูเตี้ย'], LEAF = ['เขียวสน', 'เขียวอมฟ้า', 'ขาว', 'ชมพู'];
 const crop = (src, x, y, w, h, z) => { const c = el('canvas', { width: w, height: h }); c.getContext('2d').drawImage(src, -x, -y); c.style.width = w * z + 'px'; c.style.height = h * z + 'px'; return c; };
