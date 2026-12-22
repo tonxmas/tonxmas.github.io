@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&family=Mitr:wght@400;500&family=Mali:wght@400;600&family=Sriracha&family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body>
 <div id="app" data-view="load">
@@ -39,10 +39,17 @@
     <h2>มาแต่งต้นคริสต์มาสกัน</h2>
     <p>แต่งเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ</p>
     <div class="acts">
-      <a class="big red" href="#edit" data-go="new">สร้างต้นของฉัน</a>
+      <a class="big red" href="#pick" data-go="pick">สร้างต้นของฉัน</a>
       <a class="big plain" href="#edit" data-go="edit" id="homeOld" hidden>แต่งต้นเดิมต่อ</a>
-      <a class="big green" href="#grove=demo" data-go="grove" data-code="demo">ดูสวนต้นคริสต์มาส</a>
+      <a class="big plain online" href="#grove=public" data-go="grove">เข้าสวนกลาง</a>
+      <a class="big plain offline" href="#grove=demo" data-go="grove" data-code="demo">ดูสวนต้นคริสต์มาส</a>
     </div>
+  </section>
+
+  <section class="pick" id="pickBox" aria-labelledby="pickName">
+    <h2 id="pickName">เลือกต้นไม้ของคุณ</h2>
+    <p>แตะต้นที่ชอบเพื่อเริ่มแต่ง เปลี่ยนต้นได้อีกตอนตกแต่ง</p>
+    <div class="shelf" id="shelf"></div>
   </section>
 
   <section class="box" id="editBox" aria-label="กล่องของตกแต่ง">
@@ -75,7 +82,7 @@
       <img class="photo" id="gPic" alt="รูปที่แนบมากับการ์ด" hidden>
       <p class="msg" id="gMsg"></p>
       <p class="from" id="gFrom"></p>
-      <div class="acts"><a class="big green" href="./" data-go="new">แต่งต้นของฉันบ้าง</a><button type="button" class="big plain" id="giftPng">ส่งเป็นภาพ</button></div>
+      <div class="acts"><a class="big red" href="#pick" data-go="pick">แต่งต้นของฉันบ้าง</a><button type="button" class="big plain" id="giftPng">ส่งเป็นภาพ</button></div>
     </article>
     <button type="button" class="big red reread" id="reread" hidden>อ่านการ์ดอีกครั้ง</button>
   </section>
@@ -94,11 +101,11 @@
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast" role="alert" hidden></div>
-<script src="assets/art.js?v=5"></script>
-<script src="assets/local.js?v=5"></script>
-<script src="assets/config.js?v=5"></script>
-<script src="assets/cloud.js?v=5"></script>
-<script src="assets/music.js?v=5"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/art.js?v=6"></script>
+<script src="assets/local.js?v=6"></script>
+<script src="assets/config.js?v=6"></script>
+<script src="assets/cloud.js?v=6"></script>
+<script src="assets/music.js?v=6"></script>
+<script src="assets/app.js?v=6"></script>
 </body>
 </html>

@@ -74,7 +74,7 @@ function frame(ms) {
     const t = still.matches ? 1 : ms / 1000, dt = Math.min(.2, (ms - last) / 1000); last = ms;
     if (view === 'grove') { drawGrove(t, dt); dirty = false; return; }
     if (view === 'home') { drawHome(t); dirty = false; return; }
-    if (view === 'load' || !bg) return;
+    if (view === 'load' || view === 'pick' || !bg) return;
     if (dirty || !sprite) { const d = curDesign(); sprite = A.renderTree(drag && drag.it ? { ...d, items: d.items.filter(i => i !== drag.it) } : d); dirty = false; }
     paintScene(nx, t);
     if (view === 'edit') paintCursor(t);
@@ -223,10 +223,15 @@ function paintCursor(t) {
 }
 
 /* ---------- กล่องของตกแต่ง ---------- */
-const TABS = [['hang', 'ของแขวน'], ['str', 'สายพาด'], ['ground', 'ใต้ต้น'], ['top', 'ยอด'], ['tree', 'ต้นไม้'], ['scene', 'ฉาก']];
+const TABS = [['tree', 'ต้นไม้'], ['hang', 'ของแขวน'], ['str', 'สายพาด'], ['ground', 'ใต้ต้น'], ['top', 'ยอด'], ['scene', 'ฉาก']];
+const FORMS = ['คลาสสิก', 'สูงเพรียว', 'ฟูเตี้ย'], LEAF = ['เขียวสน', 'เขียวอมฟ้า', 'ขาว', 'ชมพู'];
 const crop = (src, x, y, w, h, z) => { const c = el('canvas', { width: w, height: h }); c.getContext('2d').drawImage(src, -x, -y); c.style.width = w * z + 'px'; c.style.height = h * z + 'px'; return c; };
 const bare = (o) => { const c = el('canvas', { width: A.TW, height: A.TH }); c.getContext('2d').drawImage(A.bareTree(o.shape, o.color, o.snow).c, 0, 0); return crop(c, A.BX - 113, A.BY - 242, 226, 250, .32); };
 let thumbs = {};
+/* หน้าเลือกต้น: ทุกทรงทุกสี แตะแล้วเข้าไปแต่งเลย */
+function shelf() {
+    if (!$('shelf').children.length) FORMS.forEach((f, shape) => LEAF.forEach((n, color) => { const art = bare({ shape, color, snow: 0 }); art.style.width = art.style.height = ''; $('shelf').append(el('button', { type: 'button', onclick: () => { useTree(null); saveChain.then(() => { design = { ...blank(), shape, color }; tab = 'hang'; tool = 'ball'; go('edit'); }); } }, art, el('span', { textContent: `${f} ${n}` }))); }));
+}
 function sceneThumb(i) { return thumbs[i] = thumbs[i] || crop(A.scene(i, 330, 230, 166).c, 0, 0, 330, 230, .33); }
 function setTool(k) { tool = k; drag = null; if (k !== 'hand') sel = null; cv.style.cursor = k === 'hand' ? 'default' : 'crosshair'; dirty = true; ui(); }
 function cell(label, art, on, fn) { const b = el('button', { type: 'button', onclick: fn }, art, el('span', { textContent: label })); b.setAttribute('aria-pressed', on); return b; }
@@ -254,18 +259,18 @@ function ui() {
     [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
     showSize();
     // สี
-    const cs = $('colors'); cs.textContent = ''; const target = sel ? sel[1] : tab === 'top' ? design.topColor : tab === 'tree' ? design.color : colorOf[tool];
-    const showCol = sel || tab === 'top' || tab === 'tree' || A.DEFCOL[tool] !== undefined;
+    const cs = $('colors'); cs.textContent = ''; const target = sel ? sel[1] : tab === 'top' ? design.topColor : colorOf[tool];
+    const showCol = sel || tab === 'top' || A.DEFCOL[tool] !== undefined;
     if (showCol) {
-        const names = ['แดง', 'ทอง', 'เขียว', 'ฟ้า', 'ม่วง', 'ชมพู', 'ขาว'], light = (sel ? sel[0] : tool) === 'lights' && tab !== 'tree' && tab !== 'top', list = !sel && tab === 'tree' ? A.LEAFSW : A.SW;
+        const names = ['แดง', 'ทอง', 'เขียว', 'ฟ้า', 'ม่วง', 'ชมพู', 'ขาว'], light = (sel ? sel[0] : tool) === 'lights' && tab !== 'top', list = A.SW;
         list.forEach((c, i) => {
-            const b = el('button', { type: 'button', title: list === A.LEAFSW ? ['เขียวสน', 'เขียวอมฟ้า', 'ขาว', 'ชมพู'][i] : light ? ['หลากสี', 'วอร์มไวท์', 'ฟ้าน้ำแข็ง', 'แดงเขียว', 'ม่วงชมพู', 'ชมพู', 'ขาว'][i] : names[i], onclick: () => {
-                if (sel) { snap(); const s = sel; sel = [...s]; sel[1] = i; design.items = design.items.map(x => x === s ? sel : x); touch(); ui(); } else if (tab === 'top') edit('topColor', i); else if (tab === 'tree') edit('color', i); else { colorOf[tool] = i; ui(); }
+            const b = el('button', { type: 'button', title: light ? ['หลากสี', 'วอร์มไวท์', 'ฟ้าน้ำแข็ง', 'แดงเขียว', 'ม่วงชมพู', 'ชมพู', 'ขาว'][i] : names[i], onclick: () => {
+                if (sel) { snap(); const s = sel; sel = [...s]; sel[1] = i; design.items = design.items.map(x => x === s ? sel : x); touch(); ui(); } else if (tab === 'top') edit('topColor', i); else { colorOf[tool] = i; ui(); }
             } });
             b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', i === target);
             const L = A.LIGHTS[i]; b.style.setProperty('--c', light ? (L.length > 1 ? `linear-gradient(90deg, ${L.map((h, j) => `#${h} ${j * 100 / L.length}% ${(j + 1) * 100 / L.length}%`).join(',')})` : '#' + L[0]) : c); cs.append(b);
         });
-    } else cs.textContent = tab === 'scene' ? 'เลือกฉากหลังของต้นไม้' : 'แตะของบนต้นไม้ แล้วเลือกสีใหม่ได้ที่นี่';
+    } else cs.textContent = tab === 'scene' ? 'เลือกฉากหลังของต้นไม้' : tab === 'tree' ? 'เปลี่ยนต้นได้ตลอด ของที่แต่งไว้ยังอยู่' : 'แตะของบนต้นไม้ แล้วเลือกสีใหม่ได้ที่นี่';
     // ช่องของ
     const box = $('cells'), y = box.scrollTop; box.textContent = '';
     if (tab === 'hang') A.KINDS.forEach(([k, n]) => box.append(cell(n, crop(A.sprite(k, colorOf[k]), 15, 15, 27, 27, 2), tool === k, () => setTool(k))));
@@ -273,10 +278,11 @@ function ui() {
     if (tab === 'str') Object.entries(STR).forEach(([k, n]) => { const p = new A.Pix(37, 30), a = []; for (let i = -14; i <= 14; i += 4) a.push(i, Math.round(6 - i * i * .05)); A.drawString(p, k, colorOf[k], a, 18, 12); box.append(cell(n, crop(p.done(), 0, 0, 37, 30, 2), tool === k, () => setTool(k))); });
     if (tab === 'top') A.TOPS.forEach((n, i) => box.append(cell(n, crop(A.topper(i, design.topColor), 10, 10, 44, 44, 1.5), design.top === i, () => edit('top', i))));
     if (tab === 'tree') {
-        box.append(el('h3', { textContent: 'ทรงต้น' })); ['ทรงคลาสสิก', 'ทรงสูงเพรียว', 'ทรงฟูเตี้ย'].forEach((n, i) => box.append(cell(n, bare({ ...design, shape: i }), design.shape === i, () => edit('shape', i))));
-        box.append(el('h3', { textContent: 'หิมะบนกิ่ง' })); ['ไม่มี', 'บาง ๆ', 'ปานกลาง', 'หนามาก'].forEach((n, i) => box.append(cell(n, bare({ ...design, snow: i }), design.snow === i, () => edit('snow', i))));
+        box.append(el('h3', { textContent: 'ทรงต้น' })); FORMS.forEach((n, i) => box.append(cell(n, bare({ ...design, shape: i }), design.shape === i, () => edit('shape', i))));
+        box.append(el('h3', { textContent: 'สีต้น' })); LEAF.forEach((n, i) => box.append(cell(n, bare({ ...design, color: i }), design.color === i, () => edit('color', i))));
+        box.append(el('h3', { textContent: 'หิมะบนกิ่ง' })); ['ไม่มี', 'บาง ๆ', 'ปานกลาง', 'หนามาก'].forEach((n, i) => { const c = bare({ ...design, snow: i }); c.className = 'frost'; box.append(cell(n, c, design.snow === i, () => edit('snow', i))); });
     }
-    if (tab === 'scene') ['หมู่บ้านคืนหิมะ', 'แสงเหนือ', 'ริมเตาผิง'].forEach((n, i) => { const b = cell(n, sceneThumb(i), design.scene === i, () => edit('scene', i)); b.style.gridColumn = 'span ' + (innerWidth > 860 ? 2 : 2); box.append(b); });
+    if (tab === 'scene') ['หมู่บ้านคืนหิมะ', 'แสงเหนือ', 'ริมเตาผิง'].forEach((n, i) => { const b = cell(n, sceneThumb(i), design.scene === i, () => edit('scene', i)); b.style.gridColumn = 'span 2'; b.firstChild.className = 'wide'; box.append(b); });
     box.scrollTop = y;
 }
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool)); $('undo').onclick = undo;
@@ -339,7 +345,7 @@ function plantDlg(code, name) {
     });
 }
 $('btnPlant').onclick = () => refreshMe().then(() => plantDlg());
-$('gvPlant').onclick = () => { if (!design.items.length) { toast('แต่งต้นไม้ก่อน แล้วค่อยกลับมาปลูก'); go('edit'); return; } if (gv.data.code === 'demo') refreshMe().then(() => plantDlg()); else plantDlg(gv.data.code, gv.data.name); };
+$('gvPlant').onclick = () => { if (!design.items.length) { toast('แต่งต้นไม้ก่อน แล้วค่อยกลับมาปลูก'); go(treeId ? 'edit' : 'pick'); return; } if (gv.data.code === 'demo') refreshMe().then(() => plantDlg()); else plantDlg(gv.data.code, gv.data.name); };
 $('gvShare').onclick = () => openDlg('ชวนเพื่อนมาปลูกด้วยกัน', P(gv.data.pack ? 'ลิงก์นี้มีทุกต้นที่อยู่ในสวนตอนนี้ เพื่อนปลูกเพิ่มแล้วให้ส่งลิงก์ใหม่กลับมา พอเปิด ต้นของทุกคนจะมารวมกันเอง' : 'ใครมีลิงก์นี้ก็เข้ามาดูและปลูกต้นของตัวเองได้'), ...shareRow(link(urlOf('grove', gv.data.pack || gv.data.code)), 'มาปลูกต้นคริสต์มาสด้วยกันที่ ' + gv.data.name));
 async function refreshMe() { try { const d = await api('me'); trees = d.trees; myGroves = d.groves; const t = trees.find(t => t.id === treeId); if (t && !unsaved) t.design = design; } catch (e) { toast(e.message); } }
 $('btnGroves').onclick = async () => {
@@ -356,7 +362,7 @@ $('more').onclick = async () => {
         const del = el('button', { type: 'button', textContent: 'ลบต้นนี้', onclick: async () => { if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'กดอีกครั้งเพื่อลบถาวร'; return; } try { await api('delete', { id: t.id }); if (t.id === treeId) { treeId = null; unsaved = false; design = blank(); undoStack = []; resize(); ui(); } $('more').click(); } catch (e) { toast(e.message); } } });
         return el('div', {}, pick, del);
     }));
-    openDlg('ต้นไม้ของฉัน', trees.length ? grid : P('ยังไม่มีต้นที่บันทึกไว้'), P('ต้นไม้ผูกกับเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะแก้ต้นเดิมไม่ได้', 'dim'), el('div', { className: 'acts' }, el('button', { type: 'button', className: 'big plain', textContent: 'ส่งต้นนี้เป็นภาพ', onclick: openPic }), el('button', { type: 'button', className: 'big green', textContent: 'เริ่มต้นใหม่', onclick: () => useTree(null) })));
+    openDlg('ต้นไม้ของฉัน', trees.length ? grid : P('ยังไม่มีต้นที่บันทึกไว้'), P('ต้นไม้ผูกกับเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะแก้ต้นเดิมไม่ได้', 'dim'), el('div', { className: 'acts' }, el('button', { type: 'button', className: 'big plain', textContent: 'ส่งต้นนี้เป็นภาพ', onclick: openPic }), el('button', { type: 'button', className: 'big green', textContent: 'เลือกต้นใหม่', onclick: () => { dlg.close(); go('pick'); } })));
 };
 /* ภาพสำหรับส่งต่อ: [ชื่อ, กว้าง, สูง (พิกเซลศิลป์), เท่าของภาพจริง] */
 const PICS = [['จัตุรัส', 360, 360, 3], ['แนวตั้ง (สตอรี่)', 270, 480, 4]];
@@ -364,16 +370,17 @@ async function drawPic(kind, words, font) {
     const [, w, h, z] = PICS[kind], src = curDesign(), tall = kind === 1, fam = (FONTS[font] || FONTS[0])[1]; words = words.trim();
     if (words) await document.fonts.load(`600 60px "${fam}"`, words).catch(() => {});
     const keep = [W, H, baseY, bg, sprite], c = el('canvas', { width: w, height: h }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    W = w; H = h; baseY = tall ? (words ? 356 : 384) : Math.min(h - 46, Math.max(h - (words ? 80 : 52), viewH(src) - 30)); const by = baseY;
+    W = w; H = h; baseY = tall ? (words ? 356 : 384) : Math.min(h - (words ? 76 : 46), Math.max(h - (words ? 94 : 52), viewH(src) - 30)); const by = baseY;
     // ขยับของริมฉากเข้ามาให้พ้นกรอบภาพ
     const d = { ...src, items: src.items.map(i => { if (isStr(i)) return i; const r = Math.round((ground.has(i[0]) ? 19 : 13) * A.SIZES[sz(i)]), m = w / 2 - 8 - r; return [i[0], i[1], clamp(i[2], -m, m), clamp(i[3], 8 + r - by, h - 9 - by - (ground.has(i[0]) ? 14 : r)), i[4]]; }) };
     try { bg = A.scene(d.scene, w, h, baseY - 36); sprite = A.renderTree(d); paintScene(x, performance.now() / 1000, d); if (bg.snow) { const r = A.rng(5); x.fillStyle = '#fff'; for (let i = 0; i < w * h / 1500; i++) { const s = r() < .16 ? 2 : 1; x.globalAlpha = s > 1 ? .95 : .7; x.fillRect(r() * w | 0, r() * h | 0, s, s); } x.globalAlpha = 1; } }
     finally { [W, H, baseY, bg, sprite] = keep; }
-    [['#fffaf0', 0, 5], ['#b01c2e', 5, 2]].forEach(([col, o, b]) => { x.fillStyle = col; x.fillRect(o, o, w - o * 2, b); x.fillRect(o, h - o - b, w - o * 2, b); x.fillRect(o, o, b, h - o * 2); x.fillRect(w - o - b, o, b, h - o * 2); });
     const o = el('canvas', { width: w * z, height: h * z }), y = o.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, w * z, h * z);
     if (words) {
-        let px = tall ? 92 : 72; const f = () => { y.font = `600 ${px}px '${fam}', system-ui, sans-serif`; }; f(); while (px > 24 && y.measureText(words).width > w * z - 110) { px -= 2; f(); }
-        const ty = tall ? (by + 32 + h - 10) / 2 * z : (by + 24 + h - 8) / 2 * z; y.textAlign = 'center'; y.textBaseline = 'middle'; y.lineJoin = 'round'; y.lineWidth = px * .24; y.strokeStyle = '#16224f'; y.strokeText(words, w * z / 2, ty); y.fillStyle = '#fffaf0'; y.fillText(words, w * z / 2, ty);
+        let px = tall ? 88 : 68; const f = () => { y.font = `600 ${px}px '${fam}', system-ui, sans-serif`; }; f(); while (px > 24 && y.measureText(words).width > w * z - 110) { px -= 2; f(); }
+        const ty = tall ? (by + 32 + h - 10) / 2 * z : (by + 24 + h - 8) / 2 * z; y.textAlign = 'center'; y.textBaseline = 'middle';
+        const top = (by + 4) * z, shade = y.createLinearGradient(0, top, 0, h * z); shade.addColorStop(0, 'rgba(12, 20, 58, 0)'); shade.addColorStop(.55, 'rgba(12, 20, 58, .55)'); shade.addColorStop(1, 'rgba(12, 20, 58, .8)'); y.fillStyle = shade; y.fillRect(0, top, w * z, h * z - top);
+        y.shadowColor = 'rgba(12, 20, 58, .6)'; y.shadowBlur = px * .35; y.fillStyle = '#fff'; y.fillText(words, w * z / 2, ty);
     }
     return new Promise((ok, no) => o.toBlob(b => b ? ok(b) : no(new Error('ทำภาพไม่สำเร็จ ลองใหม่อีกครั้ง')), 'image/png'));
 }
@@ -487,7 +494,7 @@ setInterval(async () => {
     } catch { /* รอบหน้าลองใหม่ */ }
 }, 15000);
 function layoutGrove() {
-    const foot = Math.ceil($('groveBar').offsetHeight * dpr / S), bottom = H - foot; gv.hz = Math.round(Math.max(bottom * .44, Math.min(150, bottom * .6)));
+    const foot = Math.ceil(($('stage').getBoundingClientRect().bottom - $('groveBar').getBoundingClientRect().top) * dpr / S), bottom = H - foot; gv.hz = Math.round(Math.max(bottom * .44, Math.min(150, bottom * .6)));
     const lastB = bottom - 36, first = Math.min(lastB, Math.max(gv.hz + 32, 252)), rowsN = clamp(Math.min(Math.floor((lastB - first) / 70) + 1, Math.ceil(gv.data.plants.length * 176 / Math.max(176, W - 120))), 1, 6), step = rowsN > 1 ? Math.min(92, (lastB - first) / (rowsN - 1)) : 0;
     const mid = Math.floor((rowsN - 1) / 2), ord = Array.from({ length: rowsN }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2)).map(r => (r + rowsN) % rowsN);
     gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], n = Math.floor(i / rowsN), c = (n % 2 ? 1 : -1) * Math.ceil(n / 2), j = A.rng((p.seed || p.id) * 97)(); return { p, r, x: Math.round(c * 176 + (r % 2 ? 88 : 0) * (rowsN > 1 ? 1 : 0) + (j - .5) * 22), y: Math.round(lastB - (rowsN - 1 - r) * step) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
@@ -507,11 +514,11 @@ function drawGrove(t) {
         if (!s.p.art) { if (!budget) { continue; } budget--; s.p.art = A.renderTree(A.framed(s.p.design)); }
         const ox = x - A.BX, oy = s.y - A.BY, g = s.p.id === gv.freshId && !still.matches ? clamp((t - gv.born) / 1.1, 0, 1) : 1; A.treeShadow(nx, x, s.y + 4, 80);
         if (g >= 1) { nx.drawImage(s.p.art.c, ox, oy); A.drawLights(nx, s.p.art.lights, ox, oy, t); } else { const h = Math.round(A.BY * g / 6) * 6; if (h) nx.drawImage(s.p.art.c, 0, 0, A.TW, A.BY + 6, x - Math.round(A.BX * g), s.y - h, Math.round(A.TW * g), h + 6); }
-        if (hid(s)) continue; nx.fillStyle = '#331a10'; const w = plateW(s.p); nx.fillRect(x - (w >> 1) - 1, s.y + 9, w + 2, plateH() + 2); nx.fillStyle = s.p.mine ? '#fbd860' : '#ecc792'; nx.fillRect(x - (w >> 1), s.y + 10, w, plateH());
+        if (hid(s)) continue; nx.fillStyle = '#18204a'; const w = plateW(s.p); nx.fillRect(x - (w >> 1) - 1, s.y + 9, w + 2, plateH() + 2); nx.fillStyle = s.p.mine ? '#ffd95e' : '#ffffff'; nx.fillRect(x - (w >> 1), s.y + 10, w, plateH());
         labels.push(s);
     }
     snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
-    cx.font = labelFont(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#2f1a0e';
+    cx.font = labelFont(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#18204a';
     labels.forEach(s => { const x = s.x - cam, y = s.y + 10 + plateH() / 2; cx.fillText(s.p.label, x * S, y * S + dpr); });
 }
 const labelFont = () => `600 ${13.5 * dpr}px Prompt, system-ui, sans-serif`, plateH = () => Math.ceil(20 * dpr / S);
@@ -532,20 +539,20 @@ function zoom(d) { gv.zoom = clamp(gv.zoom + d, 1, 3); resize(); } $('zoomIn').o
 let navN = 0;
 async function go(v, code, push = true) {
     const n = ++navN; $('tag').hidden = true; drag = null; ptr = null;
-    if (v === 'grove' || v === 'home') { $('gvName').textContent = ''; try { await flush(); } catch { /* จะลองบันทึกใหม่ภายหลัง */ } }
+    if (v === 'edit' && !treeId && !trees.length && view !== 'pick') v = 'pick';   // ยังไม่เคยมีต้น: ให้เลือกต้นก่อน
+    if (v === 'grove' || v === 'home' || v === 'pick') { $('gvName').textContent = ''; try { await flush(); } catch { /* จะลองบันทึกใหม่ภายหลัง */ } }
     try { if (v === 'grove') await loadGrove(code); if (v === 'gift') await loadGift(code); } catch (e) { toast(e.message); v = 'home'; code = ''; push = true; }
     if (n !== navN) return; view = v; app.dataset.view = v; sprite = null; $('homeOld').hidden = !trees.length; if (v !== 'grove') $('hint').textContent = '';
     if (v === 'grove' && gv.data.pack) { code = gv.data.pack; if (!push) history.replaceState(null, '', urlOf(v, code)); }
-    if (push) history.pushState(null, '', v === 'home' ? location.pathname : v === 'edit' ? location.pathname + (local ? '#edit' : '?edit') : urlOf(v, code));
+    if (push) history.pushState(null, '', v === 'home' ? location.pathname : v === 'edit' || v === 'pick' ? location.pathname + (local ? '#' : '?') + v : urlOf(v, code));
     document.title = v === 'grove' ? gv.data.name + ' · สวนต้นคริสต์มาส' : v === 'gift' ? 'มีของขวัญส่งถึง ' + gift.to : 'แต่งต้นคริสต์มาส';
     document.querySelectorAll('.top nav > *').forEach(b => { const on = b.dataset.go === v && (v !== 'grove' || code === 'public') || (b.id === 'btnGroves' && v === 'grove' && code !== 'public'); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     cv.setAttribute('aria-label', v === 'edit' ? 'ต้นไม้ของคุณ ใช้ลูกศรเลื่อนตำแหน่ง กด Enter เพื่อวาง' : v === 'grove' ? 'สวนต้นคริสต์มาส ใช้ลูกศรซ้ายขวาเพื่อเดินดู' : v === 'home' ? 'หมู่บ้านคริสต์มาส ซานต้านั่งรถเลื่อนลอยอยู่บนฟ้า' : 'กล่องของขวัญ'); cv.style.cursor = v === 'edit' ? 'crosshair' : v === 'home' ? 'default' : 'pointer'; cv.tabIndex = v === 'home' ? -1 : 0;
-    if (v === 'edit') ui(); resize();
+    if (v === 'edit') ui(); if (v === 'pick') { shelf(); $('pickBox').scrollTop = 0; } resize();
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault();
-    if (a.dataset.go === 'new') { useTree(null); saveChain.then(() => { tab = 'hang'; tool = 'ball'; go('edit'); }); return; }   // มาจากหน้าของขวัญ: เริ่มจากต้นเปล่า
     go(a.dataset.go, a.dataset.code || 'public'); });
-function route(push) { const q = new URLSearchParams(local ? location.hash.slice(1) : location.search); return q.get('gift') ? go('gift', q.get('gift'), push) : q.get('grove') ? go('grove', q.get('grove'), push) : q.has('edit') ? go('edit', '', push) : go('home', '', push); }
+function route(push) { const q = new URLSearchParams(local ? location.hash.slice(1) : location.search); return q.get('gift') ? go('gift', q.get('gift'), push) : q.get('grove') ? go('grove', q.get('grove'), push) : q.has('edit') ? go('edit', '', push) : q.has('pick') ? go('pick', '', push) : go('home', '', push); }
 addEventListener('popstate', () => route(false)); new ResizeObserver(resize).observe($('stage'));
 document.fonts.ready.then(() => { if (gv.data) gv.data.plants.forEach(p => { p.wk = ''; }); });
 refreshMe().then(() => { if (trees[0]) { design = trees[0].design; treeId = trees[0].id; } return route(false); }).then(() => requestAnimationFrame(frame));
