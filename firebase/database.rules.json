@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "groves": {
+      "$g": {
+        ".read": true,
+        ".write": "auth != null && !data.exists() && newData.child('owner').val() === auth.uid && $g.matches(/^o[a-z0-9]{13}$/)",
+        ".validate": "newData.hasChildren(['name', 'owner', 'at'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "owner": { ".validate": "newData.val() === auth.uid" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "plants": {
+      "$g": {
+        ".read": true,
+        ".indexOn": ["at", "rev"],
+        "$id": {
+          ".write": "auth != null && (($id.beginsWith(auth.uid) && $id.length === auth.uid.length + 2 && $id.matches(/-[0-4]$/) && (!newData.exists() || $g === 'public' || root.child('groves').child($g).exists())) || (!newData.exists() && root.child('groves').child($g).child('owner').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['label', 'design', 'at', 'rev'])",
+          "label": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
+          "design": { ".validate": "newData.isString() && newData.val().length <= 12000 && newData.val().matches(/^[A-Za-z0-9_-]+x$/)" },
+          "at": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
+          "rev": { ".validate": "newData.val() === now && (!data.exists() || now - data.val() > 1500)" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

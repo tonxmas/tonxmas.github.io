@@ -13,9 +13,9 @@ const blank = () => ({ v: 1, shape: 0, color: 0, snow: 0, scene: 0, top: 5, topC
 let design = blank(), treeId = null, trees = [], myGroves = [];
 
 /* ================= เก็บข้อมูล: ในเบราว์เซอร์ (index.html) หรือเซิร์ฟเวอร์ (server/index.php) ================= */
-const local = !document.documentElement.hasAttribute('data-server');
+const local = !document.documentElement.hasAttribute('data-server'), cloud = window.XmasCloud;
 async function api(a, body, extra = '') {
-    if (local) return window.XmasLocal(a, body, new URLSearchParams(extra).get('code'));
+    if (local) { const code = new URLSearchParams(extra).get('code'), r = cloud && cloud.call(a, body, code); if (r) return r; if (code === 'public') throw new Error('สวนกลางยังไม่เปิด'); return window.XmasLocal(a, body, code); }
     let r;
     try {
         r = await fetch('api.php?a=' + a + extra, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Xmas': '1' }, body: JSON.stringify(body) } : {});
@@ -81,18 +81,18 @@ function frame(ms) {
     if (bg.snow) snow(t);
     cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
 }
-function paintScene(x, t) {
+function paintScene(x, t, d = curDesign()) {
     const ox = (W >> 1) - A.BX, oy = baseY - A.BY, g = view === 'gift' && gift;
     x.drawImage(bg.c, 0, 0); if (bg.fire) A.drawFire(x, bg.fire, t); A.drawLights(x, bg.lights, 0, 0, t);
     const k = g ? g.k(t) : { tree: 1 };
-    A.treeShadow(x, W >> 1, baseY + 4, k.tree > .5 ? [84, 62, 98][curDesign().shape] : 56);
+    A.treeShadow(x, W >> 1, baseY + 4, k.tree > .5 ? [84, 62, 98][d.shape] : 56);
     if (k.tree > 0) {
         const h = Math.round(A.BY * k.tree / 6) * 6;     // โตเป็นขั้น ๆ ให้เข้ากับพิกเซล
         if (k.tree >= 1) { x.drawImage(sprite.c, ox, oy); A.drawLights(x, sprite.lights, ox, oy, t); }
         else if (h > 0) x.drawImage(sprite.c, 0, 0, A.TW, A.BY + 6, ox + ((A.TW - A.TW * k.tree) >> 1), baseY - h, Math.round(A.TW * k.tree), h + 6);
     }
     // ของที่มุมและขอบฉาก: จอแคบกว่าตอนแต่งจะขยับเข้ามาอยู่ริมจอ
-    const out = k.tree > .6 ? curDesign().items.filter(i => A.far(i) && !(drag && drag.it === i)) : [];
+    const out = k.tree > .6 ? d.items.filter(i => A.far(i) && !(drag && drag.it === i)) : [];
     if (out.length) { const lights = []; x.globalAlpha = Math.min(1, (k.tree - .6) / .4); for (const it of out) A.putItem(x, show(it), W >> 1, baseY, lights); x.globalAlpha = 1; if (k.tree >= 1) A.drawLights(x, lights, 0, 0, t); }
     if (g && k.box > 0) {
         const b = A.bigGift(), X = (W >> 1) - 50 + k.shake, Y = baseY - 64; x.globalAlpha = k.box > .66 ? 1 : k.box > .33 ? .66 : .33;
@@ -108,7 +108,7 @@ const DEMO = [
 const hm = { trees: [], pets: [], hz: 0 };
 function layoutHome() {
     const slim = hm.slim = W < H; hm.hz = Math.round(H * (slim ? .74 : .68)); bg = A.scene(3, W, H, hm.hz); makeFlakes(W * H / 4000);
-    const mine = design.items.filter(i => Array.isArray(i[2]) || Math.abs(i[2]) < 95), own = mine.length ? { ...design, items: mine } : DEMO[0], tree = (d, x, y) => ({ art: A.renderTree(d), x, y });
+    const mine = A.framed(design), own = mine.items.length ? mine : DEMO[0], tree = (d, x, y) => ({ art: A.renderTree(d), x, y });
     hm.trees = slim ? [tree(own, W >> 1, H - 26)] : [tree(own, Math.round(W * .17), H - 34), tree(DEMO[1], Math.round(W * .83), H - 30)];
     hm.pets = slim ? [] : [['snowman', 0, W >> 1, H - 34, 4]];
 }
@@ -330,17 +330,17 @@ const FONTS = [['ทันสมัย', 'Prompt'], ['กลมมน', 'Mitr'],
 const cardFont = i => `'${(FONTS[i] || FONTS[0])[1]}', system-ui, sans-serif`;
 function plantDlg(code, name) {
     const label = el('input', { maxLength: 24, required: true, value: store.get('xmas_name') }), err = P('', 'err'), ok = el('button', { className: 'big green', textContent: 'ปลูกเลย' });
-    const where = el('select'); if (!code) { where.append(...(local ? [] : [el('option', { value: 'public', textContent: 'สวนกลาง (ทุกคนเห็น)' })]), ...myGroves.map(g => el('option', { value: g.code, textContent: g.name })), el('option', { value: '+', textContent: 'สร้างสวนกลุ่มใหม่' })); }
+    const where = el('select'); if (!code) { where.append(...(local && !cloud ? [] : [el('option', { value: 'public', textContent: 'สวนกลาง (ทุกคนเห็น)' })]), ...myGroves.map(g => el('option', { value: g.code, textContent: g.name })), el('option', { value: '+', textContent: 'สร้างสวนกลุ่มใหม่' })); }
     const nm = el('input', { maxLength: 40, placeholder: 'เช่น แก๊งเพื่อนซี้ หรือ บ้านแสนสุข' }), nf = field('ชื่อสวนใหม่', nm); nf.hidden = true; where.onchange = () => { nf.hidden = where.value !== '+'; nm.required = !nf.hidden; }; if (!code) where.onchange();
-    openDlg(name ? 'ปลูกใน ' + name : 'ปลูกในสวน', ...(code ? [] : [field('สวน', where), nf]), field('ชื่อบนป้ายหน้าต้นไม้', label), P('แต่งต้นนี้เพิ่มเมื่อไร ต้นในสวนจะเปลี่ยนตาม' + (design.items.some(A.far) ? ' ของที่ติดไว้ตามมุมฉากจะไม่ตามไปในสวน' : ''), 'dim'), err, ok);
+    openDlg(name ? 'ปลูกใน ' + name : 'ปลูกในสวน', ...(code ? [] : [field('สวน', where), nf]), field('ชื่อบนป้ายหน้าต้นไม้', label), P('แต่งต้นนี้เพิ่มเมื่อไร ต้นในสวนจะเปลี่ยนตาม' + (A.framed(design).items.length < design.items.length ? ' ในสวนจะเห็นเฉพาะของที่อยู่ในกรอบต้นไม้ ของรอบนอกจะไม่ตามไป' : ''), 'dim'), ...(cloud || !local ? [P('คนที่เข้ามาดูสวนจะเห็นชื่อบนป้าย ไม่ควรใส่ชื่อจริงเต็ม ๆ หรือเบอร์โทร', 'dim')] : []), err, ok);
     submit(ok, err, async () => {
         await flush(true); let c = code || where.value; if (c === '+') c = (await api('grove', { name: nm.value })).code;
-        const r = await api('plant', { id: treeId, code: c, label: label.value }); store.set('xmas_name', label.value.trim()); dlg.close(); gv.fresh = r.id; await go('grove', c); if (local) toast('ปลูกแล้ว กด "ชวนเพื่อน" เพื่อส่งสวนที่มีต้นนี้ให้เพื่อน');
+        const r = await api('plant', { id: treeId, code: c, label: label.value }); store.set('xmas_name', label.value.trim()); dlg.close(); gv.fresh = r.id; await go('grove', c); if (gv.data && gv.data.pack) toast('ปลูกแล้ว กด "ชวนเพื่อน" เพื่อส่งสวนที่มีต้นนี้ให้เพื่อน');
     });
 }
 $('btnPlant').onclick = () => refreshMe().then(() => plantDlg());
 $('gvPlant').onclick = () => { if (!design.items.length) { toast('แต่งต้นไม้ก่อน แล้วค่อยกลับมาปลูก'); go('edit'); return; } if (gv.data.code === 'demo') refreshMe().then(() => plantDlg()); else plantDlg(gv.data.code, gv.data.name); };
-$('gvShare').onclick = () => openDlg('ชวนเพื่อนมาปลูกด้วยกัน', P(local ? 'ลิงก์นี้มีทุกต้นที่อยู่ในสวนตอนนี้ เพื่อนปลูกเพิ่มแล้วให้ส่งลิงก์ใหม่กลับมา พอเปิด ต้นของทุกคนจะมารวมกันเอง' : 'ใครมีลิงก์นี้ก็เข้ามาดูและปลูกต้นของตัวเองได้'), ...shareRow(link(urlOf('grove', gv.data.pack || gv.data.code)), 'มาปลูกต้นคริสต์มาสด้วยกันที่ ' + gv.data.name));
+$('gvShare').onclick = () => openDlg('ชวนเพื่อนมาปลูกด้วยกัน', P(gv.data.pack ? 'ลิงก์นี้มีทุกต้นที่อยู่ในสวนตอนนี้ เพื่อนปลูกเพิ่มแล้วให้ส่งลิงก์ใหม่กลับมา พอเปิด ต้นของทุกคนจะมารวมกันเอง' : 'ใครมีลิงก์นี้ก็เข้ามาดูและปลูกต้นของตัวเองได้'), ...shareRow(link(urlOf('grove', gv.data.pack || gv.data.code)), 'มาปลูกต้นคริสต์มาสด้วยกันที่ ' + gv.data.name));
 async function refreshMe() { try { const d = await api('me'); trees = d.trees; myGroves = d.groves; const t = trees.find(t => t.id === treeId); if (t && !unsaved) t.design = design; } catch (e) { toast(e.message); } }
 $('btnGroves').onclick = async () => {
     await refreshMe(); const nm = el('input', { maxLength: 40, required: true, placeholder: 'เช่น แก๊งเพื่อนซี้ หรือ บ้านแสนสุข' }), err = P('', 'err'), ok = el('button', { className: 'big green', textContent: 'สร้างสวน' });
@@ -356,15 +356,64 @@ $('more').onclick = async () => {
         const del = el('button', { type: 'button', textContent: 'ลบต้นนี้', onclick: async () => { if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'กดอีกครั้งเพื่อลบถาวร'; return; } try { await api('delete', { id: t.id }); if (t.id === treeId) { treeId = null; unsaved = false; design = blank(); undoStack = []; resize(); ui(); } $('more').click(); } catch (e) { toast(e.message); } } });
         return el('div', {}, pick, del);
     }));
-    openDlg('ต้นไม้ของฉัน', trees.length ? grid : P('ยังไม่มีต้นที่บันทึกไว้'), P('ต้นไม้ผูกกับเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะแก้ต้นเดิมไม่ได้', 'dim'), el('div', { className: 'acts' }, el('button', { type: 'button', className: 'big plain', textContent: 'เก็บต้นนี้เป็นรูป', onclick: png }), el('button', { type: 'button', className: 'big green', textContent: 'เริ่มต้นใหม่', onclick: () => useTree(null) })));
+    openDlg('ต้นไม้ของฉัน', trees.length ? grid : P('ยังไม่มีต้นที่บันทึกไว้'), P('ต้นไม้ผูกกับเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะแก้ต้นเดิมไม่ได้', 'dim'), el('div', { className: 'acts' }, el('button', { type: 'button', className: 'big plain', textContent: 'ส่งต้นนี้เป็นภาพ', onclick: openPic }), el('button', { type: 'button', className: 'big green', textContent: 'เริ่มต้นใหม่', onclick: () => useTree(null) })));
 };
-function png() {
-    const w = curDesign().items.some(A.far) ? 480 : 360, h = 320, k = [W, H, baseY, bg], z = 3; W = w; H = h; baseY = h - 42; bg = A.scene(curDesign().scene, w, h, baseY - 36);
-    const c = el('canvas', { width: w, height: h }), x = c.getContext('2d'), sp = sprite; sprite = A.renderTree(curDesign()); paintScene(x, performance.now() / 1000); sprite = sp; [W, H, baseY, bg] = k;
-    const o = el('canvas', { width: w * z, height: h * z }), ox = o.getContext('2d'); ox.imageSmoothingEnabled = false; ox.drawImage(c, 0, 0, w * z, h * z);
-    o.toBlob(b => { const a = el('a', { href: URL.createObjectURL(b), download: 'christmas-tree.png' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+/* ภาพสำหรับส่งต่อ: [ชื่อ, กว้าง, สูง (พิกเซลศิลป์), เท่าของภาพจริง] */
+const PICS = [['จัตุรัส', 360, 360, 3], ['แนวตั้ง (สตอรี่)', 270, 480, 4]];
+async function drawPic(kind, words, font) {
+    const [, w, h, z] = PICS[kind], src = curDesign(), tall = kind === 1, fam = (FONTS[font] || FONTS[0])[1]; words = words.trim();
+    if (words) await document.fonts.load(`600 60px "${fam}"`, words).catch(() => {});
+    const keep = [W, H, baseY, bg, sprite], c = el('canvas', { width: w, height: h }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    W = w; H = h; baseY = tall ? (words ? 356 : 384) : Math.min(h - 46, Math.max(h - (words ? 80 : 52), viewH(src) - 30)); const by = baseY;
+    // ขยับของริมฉากเข้ามาให้พ้นกรอบภาพ
+    const d = { ...src, items: src.items.map(i => { if (isStr(i)) return i; const r = Math.round((ground.has(i[0]) ? 19 : 13) * A.SIZES[sz(i)]), m = w / 2 - 8 - r; return [i[0], i[1], clamp(i[2], -m, m), clamp(i[3], 8 + r - by, h - 9 - by - (ground.has(i[0]) ? 14 : r)), i[4]]; }) };
+    try { bg = A.scene(d.scene, w, h, baseY - 36); sprite = A.renderTree(d); paintScene(x, performance.now() / 1000, d); if (bg.snow) { const r = A.rng(5); x.fillStyle = '#fff'; for (let i = 0; i < w * h / 1500; i++) { const s = r() < .16 ? 2 : 1; x.globalAlpha = s > 1 ? .95 : .7; x.fillRect(r() * w | 0, r() * h | 0, s, s); } x.globalAlpha = 1; } }
+    finally { [W, H, baseY, bg, sprite] = keep; }
+    [['#fffaf0', 0, 5], ['#b01c2e', 5, 2]].forEach(([col, o, b]) => { x.fillStyle = col; x.fillRect(o, o, w - o * 2, b); x.fillRect(o, h - o - b, w - o * 2, b); x.fillRect(o, o, b, h - o * 2); x.fillRect(w - o - b, o, b, h - o * 2); });
+    const o = el('canvas', { width: w * z, height: h * z }), y = o.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, w * z, h * z);
+    if (words) {
+        let px = tall ? 92 : 72; const f = () => { y.font = `600 ${px}px '${fam}', system-ui, sans-serif`; }; f(); while (px > 24 && y.measureText(words).width > w * z - 110) { px -= 2; f(); }
+        const ty = tall ? (by + 32 + h - 10) / 2 * z : (by + 24 + h - 8) / 2 * z; y.textAlign = 'center'; y.textBaseline = 'middle'; y.lineJoin = 'round'; y.lineWidth = px * .24; y.strokeStyle = '#16224f'; y.strokeText(words, w * z / 2, ty); y.fillStyle = '#fffaf0'; y.fillText(words, w * z / 2, ty);
+    }
+    return new Promise((ok, no) => o.toBlob(b => b ? ok(b) : no(new Error('ทำภาพไม่สำเร็จ ลองใหม่อีกครั้ง')), 'image/png'));
 }
-$('giftPng').onclick = png;
+/* ปุ่มเลือกแบบกดได้ทีละอัน */
+function choices(label, names, cls, now, pick) { const row = el('div', { className: 'fonts ' + cls }, ...names.map((n, i) => el('button', { type: 'button', textContent: n, onclick: () => { set(i); pick(i); } }))), set = i => [...row.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); row.setAttribute('role', 'group'); row.setAttribute('aria-label', label); set(now); return row; }
+function openPic() {
+    let kind = 0, font = view === 'gift' && gift ? gift.font || 0 : 0, file = null, job = 0, timer = 0, url = '';
+    const img = el('img', { className: 'shot', alt: 'ภาพต้นคริสต์มาสที่จะส่ง' }), words = el('input', { maxLength: 40, value: 'สุขสันต์วันคริสต์มาส' }), err = P('', 'err');
+    const save = el('button', { type: 'button', className: 'big plain', textContent: 'บันทึกรูป', onclick: () => { if (url) el('a', { href: url, download: 'christmas-tree.png' }).click(); } });
+    const send = el('button', { type: 'button', className: 'big red', textContent: 'ส่งให้เพื่อน', onclick: () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') err.textContent = 'ส่งจากตรงนี้ไม่ได้ กด "บันทึกรูป" แล้วส่งจากแอปแชตแทน'; }) });
+    let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }); } catch { /* ไม่รองรับ */ } send.hidden = !can; if (!can) save.className = 'big red';
+    const paint = async () => { const j = ++job; save.disabled = send.disabled = true; try { const b = await drawPic(kind, words.value, font); if (j !== job || !img.isConnected) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); img.src = url; file = new File([b], 'christmas-tree.png', { type: 'image/png' }); save.disabled = send.disabled = false; } catch (e) { if (j === job) err.textContent = e.message; } };
+    words.oninput = () => { clearTimeout(timer); timer = setTimeout(paint, 250); };
+    const fonts = choices('ฟอนต์บนภาพ', FONTS.map(f => f[0]), '', font, i => { font = i; paint(); }); [...fonts.children].forEach((b, i) => { b.style.fontFamily = cardFont(i); });
+    openDlg('ส่งเป็นภาพ', img, choices('ขนาดภาพ', PICS.map(p => p[0]), 'two', 0, i => { kind = i; paint(); }), field('ข้อความบนภาพ (ลบออกได้)', words), fonts, err, el('div', { className: 'acts' }, save, send), P('บนมือถือ แตะค้างที่ภาพเพื่อบันทึกหรือส่งต่อได้ด้วย', 'dim'));
+    dlg.addEventListener('close', () => { job++; clearTimeout(timer); if (url) setTimeout(URL.revokeObjectURL, 5000, url); }, { once: true }); paint();
+}
+$('btnPic').onclick = openPic; $('giftPng').onclick = openPic;
+
+/* ================= เพลง ================= */
+const M = window.XmasMusic; let musicList = null;
+{ const i = M.SONGS.findIndex(s => s[0] === store.get('xmas_song')); if (i >= 0) M.pick(i); M.setSound(clamp(+store.get('xmas_sound') || 0, 0, 3)); const v = store.get('xmas_volume'); if (v) M.setVolume(clamp(+v || 0, 0, 1)); }
+M.onchange = () => {
+    const s = M.state; $('btnMusic').setAttribute('aria-pressed', s.on); $('btnMute').setAttribute('aria-label', s.on ? 'ปิดเพลง' : 'เปิดเพลง'); $('btnMute').title = s.on ? 'ปิดเพลง' : 'เปิดเพลง'; $('btnMute').classList.toggle('off', !s.on); $('btnMusic').title = s.on ? 'กำลังเล่น ' + M.SONGS[s.song][0] : ''; store.set('xmas_song', M.SONGS[s.song][0]); store.set('xmas_sound', s.sound);
+    if (musicList && musicList.root.isConnected) musicList.paint();
+};
+/* กดหยุดแล้วครั้งหน้าจะไม่เล่นเอง จนกว่าจะกดเล่นอีก */
+function music(play, i) { store.set('xmas_music', play ? 'on' : 'off'); M.cancelAuto(); if (play) M.play(i); else M.stop(); }
+/* จำสถานะตอนเริ่มกด เพราะการแตะครั้งแรกอาจทำให้เพลงเริ่มเองก่อนถึงคำสั่งคลิก */
+{ const b = $('btnMute'); let was = null; b.classList.add('off'); b.addEventListener('pointerdown', () => { was = M.state.on; }); b.addEventListener('keydown', () => { was = M.state.on; });
+    b.onclick = () => { const play = !(was === null ? M.state.on : was); was = null; if (play && M.state.on) { store.set('xmas_music', 'on'); return; } music(play, M.state.song); }; }
+if (store.get('xmas_music') !== 'off') M.auto();
+$('btnMusic').onclick = () => {
+    const songs = [], root = el('div', { className: 'songs' });
+    M.GROUPS.forEach((g, k) => { root.append(el('h3', { textContent: g })); M.SONGS.forEach((s, i) => { if (s[1] !== k) return; const b = el('button', { type: 'button', textContent: s[0], onclick: () => { if (M.state.on && M.state.song === i) music(false); else music(true, i); } }); songs[i] = b; root.append(b); }); });
+    const sounds = el('div', { className: 'fonts four' }, ...M.SOUNDS.map((n, i) => el('button', { type: 'button', textContent: n, onclick: () => M.setSound(i) }))); sounds.setAttribute('role', 'group'); sounds.setAttribute('aria-label', 'เสียงเครื่องดนตรี');
+    const vol = el('input', { type: 'range', min: 0, max: 1, step: .05, value: M.state.volume, oninput: () => { M.setVolume(+vol.value); store.set('xmas_volume', vol.value); } }), main = el('button', { type: 'button', className: 'big red', onclick: () => music(!M.state.on, M.state.song) });
+    musicList = { root, paint() { const s = M.state; songs.forEach((b, i) => b.setAttribute('aria-pressed', s.on && s.song === i)); [...sounds.children].forEach((b, i) => b.setAttribute('aria-pressed', s.sound === i)); main.textContent = s.on ? 'หยุดเพลง' : 'เล่น ' + M.SONGS[s.song][0]; } };
+    openDlg('เลือกเพลง', root, sounds, field('ความดัง', vol), main); musicList.paint();
+};
 
 /* ================= ของขวัญ ================= */
 let gift = null;
@@ -421,14 +470,27 @@ function demoGrove() {
 }
 async function loadGrove(code) {
     const demo = code === 'demo', d = demo ? demoGrove() : await api('grove', null, '&code=' + encodeURIComponent(code)); $('gvShare').hidden = demo; $('gvPlant').textContent = demo ? 'ปลูกสวนของฉัน' : 'ปลูกต้นของฉันที่นี่'; gv.data = d; d.plants.forEach(p => { p.art = null; });
-    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? `${d.total.toLocaleString('th-TH')} ต้นในสวน` + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') + (d.plants.length > 4 ? demo ? ' ลากเพื่อเดินดู' : ' ลากเพื่อเดินดู แตะต้นไม้เพื่อดูเจ้าของ' : ' แตะต้นไม้เพื่อดูเจ้าของ') : 'ยังไม่มีใครปลูก';
-    $('hint').textContent = d.plants.length ? '' : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน'; gv.x = 0;
+    countGrove(); gv.x = 0;
 }
+function countGrove() {
+    const d = gv.data, demo = d.code === 'demo';
+    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? (d.many ? `${d.total} ต้นล่าสุดในสวน` : `${d.total.toLocaleString('th-TH')} ต้นในสวน`) + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') + (d.plants.length > 4 ? demo ? ' ลากเพื่อเดินดู' : ' ลากเพื่อเดินดู แตะต้นไม้เพื่อดูเจ้าของ' : ' แตะต้นไม้เพื่อดูเจ้าของ') : 'ยังไม่มีใครปลูก';
+    $('hint').textContent = d.plants.length ? '' : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน';
+}
+/* สวนออนไลน์: ถามหาต้นใหม่เป็นระยะระหว่างเปิดดู ต้นเดิมอยู่ที่เดิม */
+setInterval(async () => {
+    const d = gv.data; if (!cloud || view !== 'grove' || !d || !d.online || document.hidden || $('dlg').open || pan) return;
+    try {
+        const got = await cloud.news(d.code, Math.max(0, ...d.plants.map(p => p.rev))); if (!got.length || gv.data !== d || view !== 'grove') return;
+        for (const p of got) { const i = d.plants.findIndex(o => o.id === p.id); if (i < 0) { d.plants.push(p); d.total++; } else d.plants[i] = p; }
+        const x = gv.x; countGrove(); layoutGrove(); gv.x = x; clampCam(); dirty = true;
+    } catch { /* รอบหน้าลองใหม่ */ }
+}, 15000);
 function layoutGrove() {
     const foot = Math.ceil($('groveBar').offsetHeight * dpr / S), bottom = H - foot; gv.hz = Math.round(Math.max(bottom * .44, Math.min(150, bottom * .6)));
     const lastB = bottom - 36, first = Math.min(lastB, Math.max(gv.hz + 32, 252)), rowsN = clamp(Math.min(Math.floor((lastB - first) / 70) + 1, Math.ceil(gv.data.plants.length * 176 / Math.max(176, W - 120))), 1, 6), step = rowsN > 1 ? Math.min(92, (lastB - first) / (rowsN - 1)) : 0;
     const mid = Math.floor((rowsN - 1) / 2), ord = Array.from({ length: rowsN }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2)).map(r => (r + rowsN) % rowsN);
-    gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], n = Math.floor(i / rowsN), c = (n % 2 ? 1 : -1) * Math.ceil(n / 2), j = A.rng(p.id * 97)(); return { p, r, x: Math.round(c * 176 + (r % 2 ? 88 : 0) * (rowsN > 1 ? 1 : 0) + (j - .5) * 22), y: Math.round(lastB - (rowsN - 1 - r) * step) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
+    gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], n = Math.floor(i / rowsN), c = (n % 2 ? 1 : -1) * Math.ceil(n / 2), j = A.rng((p.seed || p.id) * 97)(); return { p, r, x: Math.round(c * 176 + (r % 2 ? 88 : 0) * (rowsN > 1 ? 1 : 0) + (j - .5) * 22), y: Math.round(lastB - (rowsN - 1 - r) * step) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
     const full = A.scene(1, W, H, gv.hz); gv.sky = full; const gw = Math.max(420, Math.ceil(W * .75)); gv.gw = gw; gv.ground = A.fadeTop(A.outdoors(gw, H, gv.hz, { aurora: true }).c, gv.hz + 34, 26); makeFlakes(W * H / 2200);
     if (gv.fresh) { const s = gv.slots.find(s => s.p.id === gv.fresh); if (s) { gv.x = s.x; gv.born = performance.now() / 1000; } gv.freshId = gv.fresh; gv.fresh = 0; }
     clampCam(); $('zoomOut').disabled = gv.zoom <= 1; $('zoomIn').disabled = gv.zoom >= 3;
@@ -442,7 +504,7 @@ function drawGrove(t) {
     const hid = s => near.some(o => o.y > s.y && Math.abs(o.x - s.x) < 74 * (1 - (o.y - s.y - 10) / 230) + plateW(s.p) / 2 && o.y - 224 < s.y);   // ป้ายที่ต้นข้างหน้าบังไม่ต้องวาด
     for (const s of gv.slots) {
         const x = s.x - cam; if (x < -130 || x > W + 130) continue;
-        if (!s.p.art) { if (!budget) { continue; } budget--; s.p.art = A.renderTree(s.p.design); }
+        if (!s.p.art) { if (!budget) { continue; } budget--; s.p.art = A.renderTree(A.framed(s.p.design)); }
         const ox = x - A.BX, oy = s.y - A.BY, g = s.p.id === gv.freshId && !still.matches ? clamp((t - gv.born) / 1.1, 0, 1) : 1; A.treeShadow(nx, x, s.y + 4, 80);
         if (g >= 1) { nx.drawImage(s.p.art.c, ox, oy); A.drawLights(nx, s.p.art.lights, ox, oy, t); } else { const h = Math.round(A.BY * g / 6) * 6; if (h) nx.drawImage(s.p.art.c, 0, 0, A.TW, A.BY + 6, x - Math.round(A.BX * g), s.y - h, Math.round(A.TW * g), h + 6); }
         if (hid(s)) continue; nx.fillStyle = '#331a10'; const w = plateW(s.p); nx.fillRect(x - (w >> 1) - 1, s.y + 9, w + 2, plateH() + 2); nx.fillStyle = s.p.mine ? '#fbd860' : '#ecc792'; nx.fillRect(x - (w >> 1), s.y + 10, w, plateH());
@@ -461,7 +523,7 @@ function groveUp(ev, cancel) { const p = pan; pan = null; if (!p || p.moved || c
     for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (h > -10 - plateH() && h < 236 && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * (1 - h / 250) + 6)) return showTag(s.p, ev); } }
 function showTag(p, ev) {
     const t = $('tag'); t.textContent = ''; t.append(el('strong', { textContent: p.label }), el('span', { textContent: !p.date ? 'ต้นตัวอย่าง' : (p.mine ? 'ต้นของคุณ ปลูกเมื่อ ' : 'ปลูกเมื่อ ') + p.date }));
-    if (p.mine || gv.data.keeper) { const b = el('button', { type: 'button', textContent: 'ถอนออกจากสวน', onclick: async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อถอน'; return; } try { await api('unplant', { id: p.id }); const x = gv.x; await loadGrove(gv.data.code); if (local) history.replaceState(null, '', urlOf('grove', gv.data.pack)); gv.x = x; layoutGrove(); dirty = true; } catch (e) { toast(e.message); } } }); t.append(b); }
+    if (p.mine || gv.data.keeper) { const b = el('button', { type: 'button', textContent: 'ถอนออกจากสวน', onclick: async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อถอน'; return; } try { await api('unplant', { id: p.id, code: gv.data.code }); const x = gv.x; await loadGrove(gv.data.code); if (gv.data.pack) history.replaceState(null, '', urlOf('grove', gv.data.pack)); gv.x = x; layoutGrove(); dirty = true; } catch (e) { toast(e.message); } } }); t.append(b); }
     t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = clamp(ev.clientX - r.width / 2, 8, innerWidth - r.width - 8) + 'px'; t.style.top = clamp(ev.clientY - r.height - 14, 60, innerHeight - r.height - 8) + 'px';
 }
 function zoom(d) { gv.zoom = clamp(gv.zoom + d, 1, 3); resize(); } $('zoomIn').onclick = () => zoom(1); $('zoomOut').onclick = () => zoom(-1);

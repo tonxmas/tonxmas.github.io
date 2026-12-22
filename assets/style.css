@@ -33,6 +33,7 @@ button { cursor: pointer; }
 .saved { right: 14px; top: 62px; font-size: 13.5px; color: var(--frost); }
 
 /* กล่องลังกระดาษเก็บของตกแต่ง */
+#editBox .acts .big { padding-left: 6px; padding-right: 6px; font-size: 15px; }
 .box { grid-area: 1 / 2 / 3 / 3; display: none; flex-direction: column; gap: 12px; padding: 16px; min-height: 0; color: var(--ink); background-color: var(--kraft);
   background-image: repeating-linear-gradient(90deg, rgba(120, 76, 36, .1) 0 2px, transparent 2px 6px); box-shadow: inset 4px 0 0 var(--kraft-hi), inset -4px 0 0 var(--kraft-lo), inset 0 4px 0 var(--kraft-hi); }
 [data-view=edit] #editBox { display: flex; }
@@ -126,6 +127,15 @@ dialog::backdrop { background: rgba(6, 9, 30, .72); }
 #dlgForm .dim { color: #6b4a30; font-size: 14.5px; }
 .fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .fonts button { border: 2px solid var(--kraft); background: #fff; padding: 7px 4px; font-size: 16px; line-height: 1.5; } .fonts button[aria-pressed=true] { border-color: var(--red); background: #fdeaea; }
+.fonts.two { grid-template-columns: 1fr 1fr; }
+.shot { display: block; align-self: center; max-width: 100%; height: min(38dvh, 340px); aspect-ratio: auto; object-fit: contain; background: #f4e3c8; }
+.fonts.four { grid-template-columns: repeat(4, 1fr); }
+.songs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 50dvh; overflow-y: auto; }
+.songs h3 { grid-column: 1 / -1; margin: 4px 0 0; font: 600 15px/1.4 var(--head); }
+.songs button { border: 0; background: #f4e3c8; padding: 9px 12px; text-align: left; font-size: 15px; line-height: 1.4; } .songs button:hover { background: var(--kraft-hi); } .songs button[aria-pressed=true] { background: var(--red); color: #fff; }
+#dlgForm input[type=range] { padding: 0; border: 0; height: 28px; background: none; accent-color: var(--red); }
+#btnMute { display: flex; align-items: center; flex: none !important; padding: 7px 10px; } #btnMute svg { display: block; } #btnMute .cross, #btnMute.off .wave { display: none; } #btnMute.off .cross { display: block; }
+#btnMusic[aria-pressed=true] { background: var(--gold); color: var(--night); }
 .pic { display: flex; align-items: center; gap: 8px; } .pic img { width: 84px; height: 84px; object-fit: cover; flex: none; }
 .links { display: flex; flex-direction: column; gap: 6px; }
 .links a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f4e3c8; color: inherit; text-decoration: none; font-weight: 600; overflow-wrap: anywhere; } .links a:hover { background: var(--kraft-hi); }
@@ -157,4 +167,5 @@ dialog::backdrop { background: rgba(6, 9, 30, .72); }
 @media (max-width: 860px) { .home { padding-top: 22dvh; gap: 8px; } .home .acts .big { min-width: 0; flex: 1 1 auto; font-size: 17px; padding: 12px 16px; } }
 @media (max-width: 380px) { .home h2 { font-size: 8.6vw; } .top h1 { display: none; } .top nav { width: 100%; } .top nav > * { flex: 1; text-align: center; } }
 /* สวนกลางต้องมีเซิร์ฟเวอร์ */
-html:not([data-server]) .online { display: none; }
+html:not([data-server]):not([data-cloud]) .online { display: none; }
+@media (max-width: 350px) { .top nav a, .top nav button { padding: 7px 3px; font-size: 12.5px; } #btnMute { padding: 7px 5px; } }

@@ -533,6 +533,8 @@ function drawString(p, kind, color, pts, ox, oy, lights) {
 
 /* ---------- ประกอบต้น ---------- */
 /* ของที่อยู่นอกตัวต้น (มุมฉาก ขอบข้าง) ไม่อยู่ในภาพต้นไม้ หน้าเว็บวาดแยกตามขนาดจอ */
+/* แบบเดียวกันแต่เหลือเฉพาะของที่อยู่ในกรอบต้นไม้และใต้ต้น ใช้ตอนปลูกในสวนเพื่อไม่ให้ล้ำต้นข้าง ๆ */
+const framed = d => { const { h, w } = SHAPES[d.shape]; return { ...d, items: d.items.filter(([, , x, y]) => Array.isArray(x) || (y > -12 ? Math.abs(x) <= w && y <= 38 : y >= -h - 16 && Math.abs(x) <= Math.max(0, w * (1 + y / h)) + 12)) }; };
 const far = it => !Array.isArray(it[2]) && (Math.abs(it[2]) > 118 || it[3] < -246 || it[3] > 38);
 function putItem(x, it, ox, oy, lights) {
     drawItem(x, it, ox, oy); const k = SIZES[it[4] === undefined ? 1 : it[4]];
@@ -722,5 +724,5 @@ function bigGift() {
     bow(lid, 60, 24, 19, GOLD); lid.rect(56, 32, 9, 7, GOLD[2]); lid.outline(INK);
     return big = { body: body.done(), lid: lid.done() };
 }
-return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
+return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, framed, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
 })();

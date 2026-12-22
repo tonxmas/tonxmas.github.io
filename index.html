@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&family=Mitr:wght@400;500&family=Mali:wght@400;600&family=Sriracha&family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 <div id="app" data-view="load">
@@ -22,8 +22,10 @@
     <h1><a href="./" data-go="home">แต่งต้นคริสต์มาส</a></h1>
     <nav aria-label="หน้า">
       <a href="#edit" data-go="edit">ต้นของฉัน</a>
-      <a href="?grove=public" data-go="grove" class="online">สวนกลาง</a>
+      <a href="#grove=public" data-go="grove" class="online">สวนกลาง</a>
       <button type="button" id="btnGroves">สวนกลุ่ม</button>
+      <button type="button" id="btnMusic" aria-pressed="false">เพลง</button>
+      <button type="button" id="btnMute" aria-label="เปิดเพลง"><svg viewBox="0 0 16 12" width="24" height="18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 4h3v4H0zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM6 0h1v12H6z"/><path class="wave" d="M9 4h1v4H9zM11 2h1v1h-1zM12 3h1v6h-1zM11 9h1v1h-1z"/><path class="cross" d="M9 3h1v1H9zM10 4h1v1h-1zM11 5h2v2h-2zM13 4h1v1h-1zM14 3h1v1h-1zM10 7h1v1h-1zM9 8h1v1H9zM13 7h1v1h-1zM14 8h1v1h-1z"/></svg></button>
     </nav>
   </header>
 
@@ -56,6 +58,7 @@
     <div class="cells" id="cells"></div>
     <div class="acts">
       <button type="button" class="big red" id="btnGift">ส่งให้คนพิเศษ</button>
+      <button type="button" class="big plain" id="btnPic">ส่งเป็นภาพ</button>
       <button type="button" class="big green" id="btnPlant">ปลูกในสวน</button>
     </div>
   </section>
@@ -72,7 +75,7 @@
       <img class="photo" id="gPic" alt="รูปที่แนบมากับการ์ด" hidden>
       <p class="msg" id="gMsg"></p>
       <p class="from" id="gFrom"></p>
-      <div class="acts"><a class="big green" href="./" data-go="new">แต่งต้นของฉันบ้าง</a><button type="button" class="big plain" id="giftPng">เก็บเป็นรูป</button></div>
+      <div class="acts"><a class="big green" href="./" data-go="new">แต่งต้นของฉันบ้าง</a><button type="button" class="big plain" id="giftPng">ส่งเป็นภาพ</button></div>
     </article>
     <button type="button" class="big red reread" id="reread" hidden>อ่านการ์ดอีกครั้ง</button>
   </section>
@@ -91,8 +94,11 @@
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast" role="alert" hidden></div>
-<script src="assets/art.js"></script>
-<script src="assets/local.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/art.js?v=5"></script>
+<script src="assets/local.js?v=5"></script>
+<script src="assets/config.js?v=5"></script>
+<script src="assets/cloud.js?v=5"></script>
+<script src="assets/music.js?v=5"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>

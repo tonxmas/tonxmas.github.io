@@ -34,5 +34,5 @@ $set('~(<title>).*?(</title>)~', $title);
 $set('~(<meta property="og:title" content=").*?(">)~', $title);
 $set('~(<meta (?:name="description"|property="og:description") content=").*?(">)~', $desc);
 $set('~(<meta property="og:image" content=").*?(">)~', $base . 'assets/share.png');
-$html = preg_replace_callback('~(src|href)="assets/([\w.]+)"~', fn($m) => $m[1] . '="../assets/' . $m[2] . '?v=' . (@filemtime(__DIR__ . '/../assets/' . $m[2]) ?: 1) . '"', $html);
+$html = preg_replace_callback('~(src|href)="assets/([\w.]+)(?:\?v=\d+)?"~', fn($m) => $m[1] . '="../assets/' . $m[2] . '?v=' . (@filemtime(__DIR__ . '/../assets/' . $m[2]) ?: 1) . '"', $html);
 echo str_replace('<html lang="th">', '<html lang="th" data-server>', $html);

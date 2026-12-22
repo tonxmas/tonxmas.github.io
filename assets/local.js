@@ -122,5 +122,7 @@ const run = {
     newGift({ id, to, from, message, font, pic }) { const t = treeOf(load(), id); to = text(to, 40); from = text(from, 40); if (!to || !from) throw new Error('ใส่ชื่อผู้รับและชื่อผู้ส่งก่อน'); return { code: packGift(to, from, text(message, 400, true), t.design, font, pic) }; },
     gift: openGift,
 };
-return (a, body, code) => body ? run[{ grove: 'newGrove', gift: 'newGift' }[a] || a](body) : run[a](code);
+const call = (a, body, code) => body ? run[{ grove: 'newGrove', gift: 'newGift' }[a] || a](body) : run[a](code);
+call.pack = d => { const o = new Out(); o.design(clean(d)); return o.done(); }; call.open = s => new In(s).design(true);   // แบบต้นไม้อย่างเดียว ใช้ในสวนออนไลน์
+return call;
 })();
