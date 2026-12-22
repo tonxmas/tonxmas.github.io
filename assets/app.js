@@ -379,7 +379,7 @@ function openDlg(title, ...kids) {
     form.textContent = ''; const x = el('button', { type: 'button', className: 'x', textContent: '×', onclick: () => dlg.close() }); x.setAttribute('aria-label', 'ปิด');
     form.append(el('h2', { textContent: title }), ...kids, x); form.onsubmit = e => e.preventDefault(); if (!dlg.open) dlg.showModal();
 }
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener('close', () => { if (gv.data && gv.data.online) rerank(); });
 const field = (label, input) => el('label', {}, label, input), P = (t, c = '') => el('p', { textContent: t, className: c });
 function submit(btn, err, fn) { form.onsubmit = async e => { e.preventDefault(); if (btn.disabled) return; btn.disabled = true; err.textContent = ''; try { await fn(); } catch (x) { err.textContent = x.message; } btn.disabled = false; }; }
 const urlOf = (v, code) => (local ? '#' : '?') + v + '=' + code, link = q => location.origin + location.pathname + q;
@@ -568,12 +568,14 @@ async function loadGrove(code) {
 function countGrove() {
     const d = gv.data, demo = d.code === 'demo';
     $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? `${d.total.toLocaleString('th-TH')} ต้น` + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') : 'ยังไม่มีใครปลูก';
-    $('hint').classList.toggle('tip', !!d.plants.length); $('hint').textContent = d.plants.length ? (demo ? '' : 'แตะต้นไม้ดูเจ้าของ ') + 'แตะซานต้ารับของขวัญ' : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน';
+    $('hint').classList.toggle('tip', !!d.plants.length); $('hint').textContent = d.plants.length ? (demo ? '' : d.online ? 'แตะต้นไม้เพื่อให้คะแนน ต้นที่ได้เยอะสุดจะใหญ่สุด' : 'แตะต้นไม้ดูเจ้าของ ') + (d.online ? '' : 'แตะซานต้ารับของขวัญ') : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน';
 }
+let scoreN = 0;
 /* สวนออนไลน์: ถามหาต้นใหม่เป็นระยะระหว่างเปิดดู ต้นเดิมอยู่ที่เดิม */
 setInterval(async () => {
     const d = gv.data; if (!cloud || view !== 'grove' || !d || !d.online || document.hidden || $('dlg').open || pan) return;
     try {
+        if (++scoreN % 4 === 0) { const l = await cloud.scores(d.code); if (gv.data !== d || view !== 'grove') return; d.likes = l; d.plants.forEach(p => { p.wk = ''; }); rerank(); }   // คะแนนใหม่ทุกนาที
         const got = await cloud.news(d.code, Math.max(0, ...d.plants.map(p => p.rev))); if (!got.length || gv.data !== d || view !== 'grove') return;
         for (const p of got) { const i = d.plants.findIndex(o => o.id === p.id); if (i < 0) { d.plants.push(p); d.total++; } else d.plants[i] = p; }
         const x = gv.x; countGrove(); layoutGrove(); gv.x = x; clampCam(); dirty = true;
@@ -632,6 +634,9 @@ function showWish(x, y) {
 function skyHour() { const q = parseFloat(new URLSearchParams(location.search).get('sky')); if (q >= 0 && q < 24) return q; const d = clock(); return d.getHours() + Math.floor(d.getMinutes() / 5) / 12; }
 setInterval(() => { if (view === 'grove' && gv.sky && !document.hidden && gv.hour !== skyHour()) makeLand(gv.hz); }, 20000);
 function makeLand(hz) { gv.hour = skyHour(); const town = view === 'grove'; gv.hz = hz; gv.sky = town ? A.village(W, H, hz, skyHour()) : A.scene(1, W, H, hz); gv.gw = Math.max(420, Math.ceil(W * .75)); gv.ground = A.fadeTop(town ? A.field(gv.gw, H, hz, skyHour()) : A.outdoors(gv.gw, H, hz, { aurora: true }).c, hz + 34, 26); makeFlakes(W * H / 2200); }
+/* สามอันดับแรกตอนนี้ ใช้ดูว่าต้องจัดสวนใหม่หรือยัง */
+const rankKey = () => { const l = (gv.data && gv.data.likes) || {}, at = p => l[p.id].score; return gv.data.plants.filter(p => l[p.id] && at(p)).sort((a, b) => at(b) - at(a) || a.at - b.at).slice(0, 3).map(p => p.id).join(); };
+function rerank() { if (view !== 'grove' || !gv.sky || gv.rank === rankKey()) return; const x = gv.x; layoutGrove(); gv.x = x; clampCam(); dirty = true; }
 function layoutGrove() {
     const foot = Math.ceil(($('stage').getBoundingClientRect().bottom - $('groveBar').getBoundingClientRect().top) * dpr / S), bottom = H - foot;
     // ต้นน้อยเรียงแถวเดียวให้เห็นเต็มต้น ต้นเยอะค่อยเพิ่มแถวหลัง สลับช่องกันไม่ให้บังพอดี
@@ -639,8 +644,13 @@ function layoutGrove() {
     gv.floor = bottom - 6; party.drops = []; party.shots = [];
     gv.hz = Math.round(clamp(lastB - (rowsN - 1) * step - 160, Math.min(120, bottom * .5), bottom * .74));
     const mid = Math.floor((rowsN - 1) / 2), ord = Array.from({ length: rowsN }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2)).map(r => (r + rowsN) % rowsN);
-    gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], k = Math.floor(i / rowsN), c = (k % 2 ? 1 : -1) * Math.ceil(k / 2), j = A.rng((p.seed || p.id) * 97)() - .5; return { p, r, x: Math.round(c * wide + (r % 2 && rowsN > 1 ? wide / 2 : 0) + j * 14), y: Math.round(lastB - (rowsN - 1 - r) * step - (rowsN < 2 && k % 2 ? 16 : 0)) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
+    // คะแนนมากสุดสามอันดับแรกต้นใหญ่กว่าเพื่อน อันดับหนึ่งอยู่กลางสวน
+    const pts = p => ((gv.data.likes || {})[p.id] || {}).score || 0, best = gv.data.plants.filter(p => pts(p) > 0).sort((a, b) => pts(b) - pts(a) || a.at - b.at).slice(0, 3), room = Math.max(1, (lastB - 104 * dpr / S) / 262); gv.rank = rankKey();
+    gv.data.plants.forEach(p => { const i = best.indexOf(p); p.first = i === 0; p.wk = ''; p.k = i < 0 ? 1 : Math.min(room, [1.5, 1.25, 1.12][i]); });
+    const line = best[0] ? [best[0], ...gv.data.plants.filter(p => p !== best[0])] : gv.data.plants;
+    gv.slots = line.map((p, i) => { const r = ord[i % rowsN], k = Math.floor(i / rowsN), c = (k % 2 ? 1 : -1) * Math.ceil(k / 2), j = A.rng((p.seed || p.id) * 97)() - .5; return { p, r, k: p.k, x: Math.round(c * wide + (r % 2 && rowsN > 1 ? wide / 2 : 0) + j * 14), y: Math.round(lastB - (rowsN - 1 - r) * step - (rowsN < 2 && k % 2 ? 16 : 0)) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
     if (rowsN < 2 && n % 2 === 0) gv.slots.forEach(o => o.x -= wide / 2);   // จำนวนคู่ ขยับให้ทั้งแถวอยู่กลางจอ
+    for (const b of gv.slots.filter(s => s.k > 1)) { const x = b.x; for (const o of gv.slots) if (o !== b && o.r === b.r) o.x += Math.sign(o.x - x) * Math.round(wide * (b.k - 1) * .5); }   // เว้นที่ให้ต้นใหญ่
     makeLand(gv.hz);
     if (gv.fresh) { const s = gv.slots.find(s => s.p.id === gv.fresh); if (s) { gv.x = s.x; gv.born = performance.now() / 1000; } gv.freshId = gv.fresh; gv.fresh = 0; }
     clampCam(); $('zoomOut').disabled = !gv.zoom || pixStep(zooms()[gv.zoom - 1] * dpr) === S; $('zoomIn').disabled = gv.zoom > 2;
@@ -661,13 +671,14 @@ function drawGrove(t) {
     // รถไฟผ่านหน้าบ้าน และคนเดินเล่นระหว่างต้นไม้ อยู่หลังต้นแถวหน้าเสมอ
     drawRail(now, t, gv.hz + 42); const front = Math.max(gv.hz + 70, ...gv.slots.map(s => s.y)) - 18, crowd = W < 330 ? [0, 1, 3] : [0, 1, 3, 5]; WALKERS.forEach((g, i) => { g.on = crowd.includes(i); });
     const folk = placeWalkers(WALKERS.filter(g => g.on), now, Math.min(gv.hz + 56, front), Math.min(gv.hz + 92, front), cam); sayToot(t);
-    let budget = 3; const labels = [], near = gv.slots.filter(s => Math.abs(s.x - gv.x) < W / 2 + 130);
-    const hid = s => near.some(o => o.y > s.y && Math.abs(o.x - s.x) < 74 * (1 - (o.y - s.y - 10) / 230) + plateW(s.p) / 2 && o.y - 224 < s.y);   // ป้ายที่ต้นข้างหน้าบังไม่ต้องวาด
+    let budget = 3; const labels = [], near = gv.slots.filter(s => Math.abs(s.x - gv.x) < W / 2 + 130 * s.k);
+    const hid = s => near.some(o => o.y > s.y && Math.abs(o.x - s.x) < 74 * o.k * (1 - (o.y - s.y - 10) / (230 * o.k)) + plateW(s.p) / 2 && o.y - 224 * o.k < s.y);   // ป้ายที่ต้นข้างหน้าบังไม่ต้องวาด
     for (const s of gv.slots) {
         while (folk[0] && folk[0].y <= s.y) drawWalker(folk.shift(), now, t);
-        const x = s.x - cam; if (x < -130 || x > W + 130) continue;
+        const x = s.x - cam; if (x < -130 * s.k || x > W + 130 * s.k) continue;
         if (!s.p.art) { if (!budget) { continue; } budget--; s.p.art = A.renderTree(A.framed(s.p.design)); }
-        const ox = x - A.BX, oy = s.y - A.BY, g = s.p.id === gv.freshId && !still.matches ? clamp((t - gv.born) / 1.1, 0, 1) : 1; A.treeShadow(nx, x, s.y + 4, 80);
+        const ox = x - A.BX, oy = s.y - A.BY, g = s.p.id === gv.freshId && !still.matches ? clamp((t - gv.born) / 1.1, 0, 1) : 1; A.treeShadow(nx, x, s.y + 4, 80 * s.k | 0);
+        if (g >= 1 && s.k > 1) { const k = s.k, X = Math.round(x - A.BX * k), Y = Math.round(s.y - A.BY * k); nx.imageSmoothingEnabled = false; nx.drawImage(s.p.art.c, X, Y, Math.round(A.TW * k), Math.round(A.TH * k)); A.drawLights(nx, s.p.art.lights.map(l => ({ ...l, x: Math.round(l.x * k), y: Math.round(l.y * k) })), X, Y, t); } else
         if (g >= 1) { nx.drawImage(s.p.art.c, ox, oy); A.drawLights(nx, s.p.art.lights, ox, oy, t); } else { const h = Math.round(A.BY * g / 6) * 6; if (h) nx.drawImage(s.p.art.c, 0, 0, A.TW, A.BY + 6, x - Math.round(A.BX * g), s.y - h, Math.round(A.TW * g), h + 6); }
         if (hid(s)) continue;
         labels.push(s);
@@ -678,14 +689,15 @@ function drawGrove(t) {
     cx.font = labelFont(); cx.textAlign = 'left'; cx.textBaseline = 'middle';
     const put = []; labels.sort((a, b) => Math.abs(a.x - gv.x) - Math.abs(b.x - gv.x));   // วาดจากกลางจอออกไป ป้ายที่จะทับกันขยับขึ้นเหนือป้ายเดิม ถ้ายังทับให้ข้าม
     for (const s of labels) {
-        const tw = cx.measureText(s.p.label).width, h = 25 * dpr, w = tw + 22 * dpr, mid = (s.x - cam) * S, x = Math.round(mid > 0 && mid < cv.width ? clamp(mid - w / 2, 6 * dpr, cv.width - w - 6 * dpr) : mid - w / 2); let y = Math.round((s.y + 16) * S);
+        const tw = cx.measureText(plateText(s.p)).width, h = 25 * dpr, w = tw + 22 * dpr, mid = (s.x - cam) * S, x = Math.round(mid > 0 && mid < cv.width ? clamp(mid - w / 2, 6 * dpr, cv.width - w - 6 * dpr) : mid - w / 2); let y = Math.round((s.y + 16) * S);
         const hit = () => put.find(o => x < o[0] + o[2] && o[0] < x + w && y < o[1] + h && o[1] < y + h); for (let k = 0, o; k < 3 && (o = hit()); k++) y = o[1] - h - 3 * dpr; if (hit()) continue; put.push([x, y, w]);
-        cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, h / 2); else cx.rect(x, y, w, h); cx.fillStyle = s.p.mine ? '#ffd95e' : '#ffffff'; cx.fill(); cx.fillStyle = '#18204a'; cx.fillText(s.p.label, x + (w - tw) / 2, y + h / 2 + dpr);
+        cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, h / 2); else cx.rect(x, y, w, h); cx.fillStyle = s.p.mine ? '#ffd95e' : '#ffffff'; cx.fill(); cx.fillStyle = '#18204a'; cx.fillText(plateText(s.p), x + (w - tw) / 2, y + h / 2 + dpr);
     }
     drawHello();
 }
 const labelFont = () => `600 ${13.5 * dpr}px Prompt, system-ui, sans-serif`, plateH = () => Math.ceil(20 * dpr / S);
-function plateW(p) { const k = S + '|' + dpr; if (p.wk !== k) { cx.font = labelFont(); p.w = Math.ceil((cx.measureText(p.label).width + 14 * dpr) / S); p.wk = k; } return p.w; }
+const plateText = p => { const l = gv.data && gv.data.likes && gv.data.likes[p.id]; return l && l.n ? `${p.first ? 'ที่ 1  ' : ''}${p.label}  \u2665\uFE0E ${l.n}` : (p.first ? 'ที่ 1  ' : '') + p.label; };
+function plateW(p) { const k = S + '|' + dpr; if (p.wk !== k) { cx.font = labelFont(); p.w = Math.ceil((cx.measureText(plateText(p)).width + 14 * dpr) / S); p.wk = k; } return p.w; }
 let pan = null;
 function groveDown(ev) { cv.setPointerCapture(ev.pointerId); pan = { x: ev.clientX, y: ev.clientY, cam: gv.x, moved: false }; $('tag').hidden = true; }
 function groveMove(ev) { if (!pan) return; const d = ev.clientX - pan.x; if (Math.abs(d) > 5) pan.moved = true; if (pan.moved) { $('hint').textContent = ''; gv.x = pan.cam - d * dpr / S; clampCam(); dirty = true; } }
@@ -693,12 +705,38 @@ function groveUp(ev, cancel) { const p = pan; pan = null; if (!p || p.moved || c
     // แตะเลื่อน (เผื่อขอบให้นิ้ว) หรือซานต้าบนปล่องไฟ: ได้ของขวัญ
     const sx = x - Math.round(gv.x - W / 2), pad = 14 * dpr / S, c = gv.sky.chim; if (sx > gv.sl[0] - pad && sx < gv.sl[0] + A.SLEIGH_W + pad && y > gv.sl[1] - pad && y < gv.sl[1] + 66 + pad) return dropGift(sx, gv.sl[1] + 70);
     const w = still.matches ? null : walkerAt(sx, y);
-    for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (w && w.y > s.y) break; if (h > -10 - plateH() && h < 236 && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * (1 - h / 250) + 6)) return showTag(s.p, ev); }
+    for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (w && w.y > s.y) break; if (h > -10 - plateH() && h < 236 * s.k && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * s.k * (1 - h / (250 * s.k)) + 6)) return showTag(s.p, ev); }
     if (w) return greet(w); if (!still.matches && trainAt(sx, y)) return toot();
     if (Math.abs(sx - c.x) < 26 + pad && y > c.top - 46 - pad && y < c.roof) dropGift(c.x, c.top - 10); }
+function uprootBtn(p) { const b = el('button', { type: 'button', textContent: 'ถอนออกจากสวน', onclick: async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อถอน'; return; } try { await api('unplant', { id: p.id, code: gv.data.code }); if ($('dlg').open) $('dlg').close(); const x = gv.x; await loadGrove(gv.data.code); if (gv.data.pack) history.replaceState(null, '', urlOf('grove', gv.data.pack)); gv.x = x; layoutGrove(); dirty = true; } catch (e) { toast(e.message); } } }); return b; }
+/* ไอคอนพิกเซลจากแถวตัวอักษร */
+function pixIcon(rows) { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), d = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', `0 0 ${rows[0].length} ${rows.length}`); s.setAttribute('shape-rendering', 'crispEdges'); s.setAttribute('aria-hidden', 'true'); d.setAttribute('fill', 'currentColor'); d.setAttribute('d', rows.map((r, y) => [...r].map((c, x) => c === 'X' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')); s.append(d); return s; }
+const HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'], STAR = ['.....X.....', '.....X.....', '....XXX....', '....XXX....', 'XXXXXXXXXXX', '.XXXXXXXXX.', '..XXXXXXX..', '...XXXXX...', '..XXXXXXX..', '..XXX.XXX..', '.XX.....XX.'];
+/* การ์ดของต้นไม้ในสวนออนไลน์: ถูกใจ ให้ดาว คอมเมนต์ */
+function openTree(p) {
+    const g = gv.data, code = g.code, err = P('', 'err'), pic = el('canvas', { width: 240, height: 290, className: 'treepic' }); pic.getContext('2d').drawImage((p.art || A.renderTree(A.framed(p.design))).c, 120 - A.BX, 258 - A.BY);
+    const heart = el('button', { type: 'button', className: 'heart' }, pixIcon(HEART), el('span')), rate = el('div', { className: 'rate' }), avg = el('span', { className: 'avg' }), list = el('div', { className: 'says' }, P('กำลังโหลด…', 'dim'));
+    const stars = [1, 2, 3, 4, 5].map(n => el('button', { type: 'button', onclick: () => act(() => cloud.star(code, p.id, d.star === n ? 0 : n)) }, pixIcon(STAR))); stars.forEach((b, i) => b.setAttribute('aria-label', `ให้ ${i + 1} ดาว`)); rate.append(...stars, avg);
+    const name = el('input', { maxLength: 24, value: store.get('xmas_name') || '', placeholder: 'ชื่อเล่น' }), text = el('input', { maxLength: 120, placeholder: 'เขียนอะไรถึงต้นนี้หน่อย', autocomplete: 'off' }), ok = el('button', { className: 'big green', textContent: 'ส่ง' }); name.setAttribute('aria-label', 'ชื่อของคุณ'); text.setAttribute('aria-label', 'คอมเมนต์');
+    let d = null, busy = false;
+    const paint = () => {
+        heart.classList.toggle('on', d.me); heart.setAttribute('aria-pressed', d.me); heart.setAttribute('aria-label', `ถูกใจ ${d.n} คน`); heart.lastChild.textContent = d.n || (p.mine ? '0' : 'ถูกใจ'); heart.disabled = p.mine;
+        stars.forEach((b, i) => { b.classList.toggle('on', i < (d.star || Math.round(d.avg))); b.classList.toggle('me', i < d.star); b.disabled = p.mine; }); avg.textContent = d.stars ? `${d.avg.toFixed(1)} จาก ${d.stars} คน` : p.mine ? 'ยังไม่มีใครให้ดาว' : 'ให้ดาวต้นนี้';
+        list.textContent = ''; if (!d.says.length) list.append(P(p.mine ? 'ยังไม่มีคอมเมนต์ ส่งลิงก์สวนให้เพื่อนมาดูสิ' : 'ยังไม่มีคอมเมนต์ มาเป็นคนแรกกัน', 'dim'));
+        for (const c of d.says) { const row = el('div', { className: 'say' }, el('div', {}, el('strong', { textContent: c.name }), el('small', { textContent: c.date })), el('p', { textContent: c.text })); if (c.mine || p.mine || g.keeper) { const x = el('button', { type: 'button', textContent: 'ลบ', onclick: () => { if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'ลบเลย?'; return; } act(() => cloud.unsay(code, p.id, c.id)); } }); row.firstChild.append(x); } list.append(row); }
+        (g.likes = g.likes || {})[p.id] = d; p.wk = ''; dirty = true;
+    };
+    const pull = async () => { d = await cloud.talk(code, p.id); paint(); };
+    const act = async fn => { if (busy || !d) return; busy = true; err.textContent = ''; try { await fn(); await pull(); } catch (e) { err.textContent = e.message; } busy = false; };
+    heart.onclick = () => { if (d && !d.me) { heart.classList.remove('pop'); void heart.offsetWidth; heart.classList.add('pop'); } act(() => cloud.like(code, p.id, !d.me)); }; heart.disabled = true;
+    openDlg(p.label, el('div', { className: 'treetop' }, pic, el('div', {}, P((p.mine ? 'ต้นของคุณ ปลูกเมื่อ ' : 'ปลูกเมื่อ ') + p.date, 'dim'), heart, rate)), list, el('div', { className: 'sayform' }, name, text, ok), err, P('ทุกคนที่เข้าสวนเห็นคอมเมนต์ ไม่ควรใส่เบอร์โทรหรือที่อยู่', 'dim'), ...(p.mine || g.keeper ? [el('div', { className: 'links uproot' }, uprootBtn(p))] : []));
+    submit(ok, err, async () => { await cloud.say(code, p.id, name.value, text.value); store.set('xmas_name', name.value.trim()); text.value = ''; await pull(); });
+    pull().catch(() => { list.textContent = ''; list.append(P('โหลดคอมเมนต์ไม่ได้ ลองปิดแล้วแตะต้นไม้อีกครั้ง', 'dim')); });
+}
 function showTag(p, ev) {
+    if (cloud && gv.data.online) return openTree(p);
     const t = $('tag'); t.textContent = ''; t.append(el('strong', { textContent: p.label }), el('span', { textContent: !p.date ? 'ต้นตัวอย่าง' : (p.mine ? 'ต้นของคุณ ปลูกเมื่อ ' : 'ปลูกเมื่อ ') + p.date }));
-    if (p.mine || gv.data.keeper) { const b = el('button', { type: 'button', textContent: 'ถอนออกจากสวน', onclick: async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อถอน'; return; } try { await api('unplant', { id: p.id, code: gv.data.code }); const x = gv.x; await loadGrove(gv.data.code); if (gv.data.pack) history.replaceState(null, '', urlOf('grove', gv.data.pack)); gv.x = x; layoutGrove(); dirty = true; } catch (e) { toast(e.message); } } }); t.append(b); }
+    if (p.mine || gv.data.keeper) t.append(uprootBtn(p));
     placeTag(ev.clientX, ev.clientY);
 }
 function placeTag(x, y) { const t = $('tag'); t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = clamp(x - r.width / 2, 8, innerWidth - r.width - 8) + 'px'; t.style.top = clamp(y - r.height - 14, 60, innerHeight - r.height - 8) + 'px'; }

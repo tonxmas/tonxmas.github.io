@@ -5,24 +5,93 @@
         ".read": true,
         ".write": "auth != null && !data.exists() && newData.child('owner').val() === auth.uid && $g.matches(/^o[a-z0-9]{13}$/)",
         ".validate": "newData.hasChildren(['name', 'owner', 'at'])",
-        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
-        "owner": { ".validate": "newData.val() === auth.uid" },
-        "at": { ".validate": "newData.val() === now" },
-        "$other": { ".validate": false }
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        },
+        "owner": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "plants": {
       "$g": {
         ".read": true,
-        ".indexOn": ["at", "rev"],
+        ".indexOn": [
+          "at",
+          "rev"
+        ],
         "$id": {
           ".write": "auth != null && (($id.beginsWith(auth.uid) && $id.length === auth.uid.length + 2 && $id.matches(/-[0-4]$/) && (!newData.exists() || $g === 'public' || root.child('groves').child($g).exists())) || (!newData.exists() && root.child('groves').child($g).child('owner').val() === auth.uid))",
           ".validate": "newData.hasChildren(['label', 'design', 'at', 'rev'])",
-          "label": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
-          "design": { ".validate": "newData.isString() && newData.val().length <= 12000 && newData.val().matches(/^[A-Za-z0-9_-]+x$/)" },
-          "at": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
-          "rev": { ".validate": "newData.val() === now && (!data.exists() || now - data.val() > 1500)" },
-          "$other": { ".validate": false }
+          "label": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48"
+          },
+          "design": {
+            ".validate": "newData.isString() && newData.val().length <= 12000 && newData.val().matches(/^[A-Za-z0-9_-]+x$/)"
+          },
+          "at": {
+            ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now"
+          },
+          "rev": {
+            ".validate": "newData.val() === now && (!data.exists() || now - data.val() > 1500)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "likes": {
+      "$g": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && !newData.exists() && ($id.beginsWith(auth.uid + '-') || root.child('groves').child($g).child('owner').val() === auth.uid)",
+          "$u": {
+            ".write": "auth != null && $u === auth.uid && (!newData.exists() || ((root.child('plants').child($g).child($id).exists()) && !$id.beginsWith(auth.uid + '-')))",
+            ".validate": "newData.val() === true"
+          }
+        }
+      }
+    },
+    "talk": {
+      "$g": {
+        "$id": {
+          ".read": true,
+          ".write": "auth != null && !newData.exists() && ($id.beginsWith(auth.uid + '-') || root.child('groves').child($g).child('owner').val() === auth.uid)",
+          "$c": {
+            ".write": "auth != null && (($c.beginsWith(auth.uid + '-') && $c.length === auth.uid.length + 2 && $c.matches(/-[0-4]$/) && (!newData.exists() || (!data.exists() && (root.child('plants').child($g).child($id).exists())))) || (!newData.exists() && ($id.beginsWith(auth.uid + '-') || root.child('groves').child($g).child('owner').val() === auth.uid)))",
+            ".validate": "newData.hasChildren(['name', 'text', 'at'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 240 && !newData.val().contains('://') && !newData.val().matches(/www[.]/i)"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "stars": {
+      "$g": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && !newData.exists() && ($id.beginsWith(auth.uid + '-') || root.child('groves').child($g).child('owner').val() === auth.uid)",
+          "$u": {
+            ".write": "auth != null && $u === auth.uid && (!newData.exists() || ((root.child('plants').child($g).child($id).exists()) && !$id.beginsWith(auth.uid + '-')))",
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0"
+          }
         }
       }
     }

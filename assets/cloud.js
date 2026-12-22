@@ -47,11 +47,11 @@ function rows(data) {
     return out.sort((a, b) => b.mine - a.mine || b.at - a.at);
 }
 async function grove(code) {
-    const [info, data] = await Promise.all([code === 'public' ? { name: 'สวนกลาง' } : get('groves/' + code), get('plants/' + code, `?orderBy="at"&limitToLast=${SHOW}`)]);
+    const [info, data, likes] = await Promise.all([code === 'public' ? { name: 'สวนกลาง' } : get('groves/' + code), get('plants/' + code, `?orderBy="at"&limitToLast=${SHOW}`), scores(code).catch(() => ({}))]);
     if (!info) throw new Error('ไม่พบสวนนี้ ลองขอลิงก์จากเพื่อนอีกครั้ง');
     const plants = rows(data), uid = load().uid, name = cut(info.name, 40) || 'สวน', keeper = !!uid && info.owner === uid;
     if (code !== 'public') { try { edit(d => { d.groves = [{ code, name, keeper, n: plants.length }, ...d.groves.filter(g => g.code !== code)].slice(0, 50); }); } catch { /* ดูได้แม้เก็บไม่ได้ */ } }
-    return { code, name, keeper, online: true, total: plants.length, many: plants.length >= SHOW, plants };
+    return { code, name, keeper, online: true, likes, total: plants.length, many: plants.length >= SHOW, plants };
 }
 /* ต้นที่ปลูกหรือแก้หลังเวลา rev */
 const news = async (code, rev) => rows(await get('plants/' + code, `?orderBy="rev"&startAt=${rev + 1}&limitToLast=${SHOW}`));
@@ -64,7 +64,27 @@ async function plant({ id, code, label }) {
     if (there) await send('PATCH', path, { label, design, rev: NOW }); else await send('PUT', path, { label, design, at: NOW, rev: NOW });
     edit(d => { d.plants = d.plants.filter(p => !(p.code === code && p.slot === slot)); d.plants.push({ code, slot, tree: id, label, sent: design }); }); return { id: key };
 }
-async function unplant({ id, code }) { await send('DELETE', `plants/${code}/${id}`); const me = load(); edit(d => { d.plants = d.plants.filter(p => !(p.code === code && `${me.uid}-${p.slot}` === id)); }); return { ok: true }; }
+async function unplant({ id, code }) {
+    for (const k of ['likes', 'stars', 'talk']) await send('DELETE', `${k}/${code}/${id}`).catch(() => {});   // ใจและคอมเมนต์ไปพร้อมต้น ต้นใหม่ช่องเดิมจะได้เริ่มจากศูนย์
+    await send('DELETE', `plants/${code}/${id}`); const me = load(); edit(d => { d.plants = d.plants.filter(p => !(p.code === code && `${me.uid}-${p.slot}` === id)); }); return { ok: true }; }
+/* ---------- ถูกใจ ให้ดาว คอมเมนต์ ---------- */
+const SAYS = 5, isMine = id => { const u = load().uid; return !!u && id.startsWith(u + '-'); };
+/* คะแนนของทุกต้นในสวน = จำนวนใจ + ดาวรวม */
+const tally = (who, star, uid) => { const v = Object.values(star || {}).map(Number).filter(v => v >= 1 && v <= 5), sum = v.reduce((a, b) => a + b, 0), n = Object.keys(who || {}).length; return { n, me: !!(uid && who && who[uid]), stars: v.length, avg: v.length ? sum / v.length : 0, star: (uid && star && +star[uid]) || 0, score: n + sum }; };
+async function scores(code) { const uid = load().uid, [a, b] = await Promise.all([get('likes/' + code), get('stars/' + code)]), out = {}; for (const id of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) out[id] = tally((a || {})[id], (b || {})[id], uid); return out; }
+async function talk(code, id) {
+    const [who, star, d] = await Promise.all(['likes', 'stars', 'talk'].map(k => get(`${k}/${code}/${id}`)));
+    const says = Object.entries(d || {}).map(([cid, c]) => ({ id: cid, name: cut(c.name, 24), text: cut(c.text, 120), at: +c.at || 0, date: day(+c.at || 0), mine: isMine(cid) })).filter(c => c.name && c.text).sort((a, b) => b.at - a.at);
+    return { ...tally(who, star, load().uid), says };
+}
+async function like(code, id, on) { await auth(); await send(on ? 'PUT' : 'DELETE', `likes/${code}/${id}/${load().uid}`, on ? true : undefined); }
+async function star(code, id, n) { await auth(); await send(n ? 'PUT' : 'DELETE', `stars/${code}/${id}/${load().uid}`, n || undefined); }
+async function say(code, id, name, text) {
+    name = cut(name, 24); text = cut(text, 120); if (!name) throw new Error('ใส่ชื่อก่อน'); if (!text) throw new Error('พิมพ์คอมเมนต์ก่อน'); if (/https?:|www\./i.test(text)) throw new Error('คอมเมนต์ใส่ลิงก์ไม่ได้');
+    await auth(); const uid = load().uid, used = Object.keys(await get(`talk/${code}/${id}`) || {}), slot = Array.from({ length: SAYS }, (_, i) => `${uid}-${i}`).find(k => !used.includes(k));
+    if (!slot) throw new Error(`คอมเมนต์ต้นเดียวกันได้ ${SAYS} ข้อความ ลบอันเก่าก่อนจึงจะเพิ่มได้`); await send('PUT', `talk/${code}/${id}/${slot}`, { name, text, at: NOW });
+}
+const unsay = (code, id, cid) => send('DELETE', `talk/${code}/${id}/${cid}`);
 async function newGrove({ name }) {
     name = cut(name, 40); if (!name) throw new Error('ตั้งชื่อสวนก่อน'); await auth(); const code = 'o' + Array.from(crypto.getRandomValues(new Uint8Array(13)), b => (b % 36).toString(36)).join('');
     await send('PUT', 'groves/' + code, { name, owner: load().uid, at: NOW }); edit(d => { d.groves.unshift({ code, name, keeper: true, n: 0 }); }); return { code };
@@ -91,5 +111,5 @@ function call(a, body, code) {
     if (a === 'save') { const r = L('save', body); later(); return Promise.resolve(r); }
     if (a === 'delete') return drop(body.id).then(() => L('delete', body));
 }
-return { call, news, sync };
+return { call, news, sync, scores, talk, like, star, say, unsay };
 })();
