@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(config.*\.php|admin\.php|router\.php|\..*)$">
+    Require all denied
+</FilesMatch>

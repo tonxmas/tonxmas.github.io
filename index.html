@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แต่งต้นคริสต์มาส</title>
+<meta name="description" content="แต่งต้นคริสต์มาสพิกเซลของคุณเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ">
+<meta property="og:title" content="แต่งต้นคริสต์มาส">
+<meta property="og:description" content="แต่งต้นคริสต์มาสพิกเซลของคุณเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ">
+<meta property="og:image" content="https://tonxmas.github.io/assets/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0f30">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="app" data-view="load">
+  <header class="top">
+    <h1><a href="./" data-go="edit">แต่งต้นคริสต์มาส</a></h1>
+    <nav aria-label="หน้า">
+      <a href="./" data-go="edit">ต้นของฉัน</a>
+      <a href="?grove=public" data-go="grove" class="online">สวนกลาง</a>
+      <button type="button" id="btnGroves">สวนกลุ่ม</button>
+    </nav>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="cv" tabindex="0" aria-describedby="hint"></canvas>
+    <p id="hint" class="hint"></p>
+    <p id="saved" class="saved" role="status"></p>
+  </main>
+
+  <section class="box" id="editBox" aria-label="กล่องของตกแต่ง">
+    <div class="tools" role="group" aria-label="เครื่องมือ">
+      <button type="button" data-tool="hand">ย้าย</button>
+      <button type="button" data-tool="erase">ลบทีละชิ้น</button>
+      <button type="button" id="undo">เลิกทำ</button>
+      <button type="button" id="more">ต้นอื่นของฉัน</button>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="colors" id="colors" role="group" aria-label="สี"></div>
+    <label class="size" id="sizeRow">ขนาด<input type="range" id="size" min="0" max="6" step="1" value="1"><output id="sizeOut" for="size"></output></label>
+    <div class="cells" id="cells"></div>
+    <div class="acts">
+      <button type="button" class="big red" id="btnGift">ส่งให้คนพิเศษ</button>
+      <button type="button" class="big green" id="btnPlant">ปลูกในสวน</button>
+    </div>
+  </section>
+
+  <section class="gift" id="giftBox" aria-label="ของขวัญ">
+    <div class="wait" id="giftClosed">
+      <p id="gTo1"></p>
+      <button type="button" class="big red" id="openGift">เปิดกล่องของขวัญ</button>
+    </div>
+    <article class="card" id="card" tabindex="-1" aria-labelledby="gTo2" hidden>
+      <button type="button" class="x" id="closeCard" aria-label="พับการ์ดเก็บ">×</button>
+      <span class="seal" id="seal" aria-hidden="true"></span>
+      <h2 id="gTo2"></h2>
+      <p class="msg" id="gMsg"></p>
+      <p class="from" id="gFrom"></p>
+      <div class="acts"><a class="big green" href="./" data-go="new">แต่งต้นของฉันบ้าง</a><button type="button" class="big plain" id="giftPng">เก็บเป็นรูป</button></div>
+    </article>
+    <button type="button" class="big red reread" id="reread" hidden>อ่านการ์ดอีกครั้ง</button>
+  </section>
+
+  <section class="bar" id="groveBar" aria-label="สวน">
+    <div><h2 id="gvName"></h2><p id="gvCount"></p></div>
+    <div class="row">
+      <button type="button" class="sq" id="zoomOut" aria-label="ย่อ">−</button>
+      <button type="button" class="sq" id="zoomIn" aria-label="ขยาย">+</button>
+      <button type="button" class="big plain" id="gvShare">ชวนเพื่อน</button>
+      <button type="button" class="big green" id="gvPlant">ปลูกต้นของฉันที่นี่</button>
+    </div>
+  </section>
+  <div class="tag" id="tag" hidden></div>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast" role="alert" hidden></div>
+<script src="assets/art.js"></script>
+<script src="assets/local.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# ข้อมูลผู้ใช้และรหัสผ่าน ห้ามขึ้น GitHub
+server/data/*
+!server/data/.htaccess
+server/config.php
+*.sqlite*
+.env
+.claude/
+.DS_Store
