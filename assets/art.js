@@ -758,6 +758,77 @@ function drawClimber(x, c, t) {
     else if (u < 10) { const d = Math.round(Math.max(0, u - 7.6) / 2.4 * 42), h = 42 - d; if (h > 0) x.drawImage(im, 0, 0, 40, h, c.x - 21, c.top - 40 + d, 40, h); }
 }
 
+/* ---------- คนเดินเล่นหน้าปก: ชุดกันหนาว หันขวา เท้าอยู่ที่ y=60 กึ่งกลาง x=24 ---------- */
+const NAVY = R('141c44 22306a 34509a 5078c4 88a8e4'), PINKC = R('6a1c44 a8386c dc6498 f294b8 ffc8dc'), MUST = R('6a3a0c a8681a dc9a2c f4c04e ffe08c'), TEAL = R('0c4048 166470 2a9094 58bcb4 9ce0d2'), PLUM = R('34184c 582c7c 8450ac b080d4 d8b4f0'), CREAM = R('9a8468 c4ac88 e4d0ac f6e8cc fffaea');
+const SKINS = [R('c07850 e8a880 fccca4 ffe2c4'), R('9a5a34 c8854e e8ac74 f8cc98'), R('d08a68 f0b896 ffdcc0 fff0e0')], HAIRS = [R('120c14 281c24 443038 64484c'), R('3a1c10 643418 8e5026 b87440'), R('8a8a9c b4b4c4 dadae6 ffffff')];
+const FOLK = [
+    { coat: RED, trim: 1, hat: WHITE, scarf: GREEN, hair: 1, style: 'tails', skin: 0, skirt: 1 },
+    { coat: NAVY, hat: RED, scarf: MUST, hair: 0, style: 'short', skin: 1, hold: 'balloon' },
+    { coat: TEAL, hat: NAVY, scarf: RED, hair: 0, style: 'short', skin: 0 },
+    { coat: PINKC, trim: 1, hat: CREAM, scarf: WHITE, hair: 0, style: 'long', skin: 2, skirt: 1 },
+    { coat: PLUM, hat: MUST, scarf: CREAM, hair: 1, style: 'bun', skin: 0, skirt: 1 },
+    { coat: MUST, hat: GREEN, scarf: RED, hair: 1, style: 'short', skin: 0, kid: 1 },
+    { coat: GREEN, trim: 1, hat: RED, scarf: WHITE, hair: 0, style: 'tails', skin: 1, kid: 1 },
+    { coat: BROWN.slice(1), hat: NAVY, scarf: TEAL, hair: 2, style: 'short', skin: 2, beard: 1, hold: 'cane' }
+];
+/* ท่า 0–3 ก้าวเดิน, 4–5 ยืนโบกมือ */
+function folkSprite(id) {
+    const f = id % 8, o = FOLK[id >> 3], p = new Pix(50, 64), wave = f > 3, s = wave ? 0 : [4, 0, -4, 0][f], up = wave ? 0 : f & 1, k = o.kid ? 1 : 0, bh = k ? 11 : 16, foot = 60, hip = foot - (k ? 6 : 9), neck = hip - bh - up, hy = neck - 8, hr = k ? 9 : 10, c = o.coat, hair = HAIRS[o.hair], pants = R('1c2040 2c3460 445088'), skin = SKINS[o.skin], cx = 24;
+    const leg = (d, sh, lift) => { p.line(cx - 2 + (d > 0 ? 1 : -1), hip - 2, cx - 2 + d, foot - 5 - lift, pants[sh], 4); p.rect(cx - 3 + d, foot - 4 - lift, 7, 4, (i, j) => BROWN[j === 3 ? 0 : 2 + sh - (i > 4 ? 1 : 0)]); };
+    if (o.style === 'long') p.poly([[cx - 11, hy - 2], [cx + 4, hy - 2], [cx + 2, neck + 11], [cx - 12, neck + 10]], (x, y) => pick(hair, .6 - (y - hy) * .02, x, y, .5));
+    p.line(cx + 2, neck + 4, cx + 3 - s, neck + bh - 4, c[1], 4); p.disc(cx + 5 - s, neck + bh - 2, 2, o.scarf, 2, .05);          // แขนด้านหลัง
+    leg(wave ? 3 : -s, 0, f === 1 ? 2 : 0); leg(wave ? -3 : s, 1, f === 3 ? 2 : 0);
+    const w0 = k ? 6 : 7, w1 = (k ? 8 : 9) + (o.skirt ? 2 : 0); p.poly([[cx - w0, neck], [cx + w0, neck], [cx + w1, hip + 1], [cx - w1, hip + 1]], (x, y) => pick(c, .85 - (x - cx + w1) / (w1 * 2) * .5, x, y, .5));
+    if (o.trim) p.rect(cx - w1, hip - 1, w1 * 2 + 1, 3, (i, j) => WHITE[5 - j]); else p.rect(cx - w1 + 1, hip - 5, w1 * 2 - 1, 2, INK);
+    for (let j = neck + 6; j < hip - 6; j += 4) p.rect(cx + 3, j, 2, 2, GOLD[4]);
+    if (wave) { const a = f === 4 ? 0 : 4; p.line(cx + 5, neck + 4, cx + 13 + a, neck - 6 + a / 2, c[3], 4); p.disc(cx + 15 + a, neck - 8 + a / 2, 2.6, o.scarf, 2.6, .1); }
+    else { p.line(cx - 4, neck + 4, cx - 5 + s * 1.3, neck + bh - 4, c[3], 4); p.disc(cx - 3 + s * 1.3, neck + bh - 2, 2.4, o.scarf, 2.4, .1); }
+    if (o.style === 'tails') for (const d of [-11, 9]) p.disc(cx + d, hy + 6, 3.2, hair, 5, .08);
+    if (o.style === 'bun') p.disc(cx - 11, hy, 4, hair, 4, .1);
+    p.disc(cx, hy, hr, skin, hr - 1, .16);
+    for (let y = -hr; y < 3; y++) for (let x = -hr - 1; x <= hr; x++) if (x * x / ((hr + .8) ** 2) + y * y / (hr * hr) <= 1 && (y < -4 || x < -hr + 4 || (y < -2 && x < 2))) p.set(cx + x, hy + y, pick(hair, .75 - (x + hr) * .025, x + 99, y + 99, .5));
+    if (o.beard) p.disc(cx + 3, hy + 7, 7, WHITE, 5, .12);
+    const blink = 0; p.rect(cx + 1, hy - 1, 2, 4 - blink, INK); p.rect(cx + 7, hy - 1, 2, 4 - blink, INK); p.set(cx + 1, hy - 1, WHITE[5]); p.set(cx + 7, hy - 1, WHITE[5]);
+    p.rect(cx - 2, hy + 3, 3, 2, hex('#ff9c94')); p.rect(cx + 8, hy + 3, 2, 2, hex('#ff9c94')); if (wave) p.rect(cx + 3, hy + 4, 4, 2, (i, j) => j ? hex('#d84858') : hex('#7a2030')); else p.rect(cx + 3, hy + 5, 3, 1, hex('#a03c40'));
+    p.rect(cx - w0, neck - 1, w0 * 2, 4, (i, j) => o.scarf[(i >> 1) % 3 === 2 ? 1 : 3 - (j > 2 ? 1 : 0)]); p.line(cx - w0, neck + 2, cx - w0 - 5, neck + 5 + (f & 1) * 2, o.scarf[2], 3);
+    for (let y = 0; y < 8; y++) { const hw = Math.round(Math.sqrt(1 - ((8 - y) / 8.6) ** 2) * (hr + .5)); for (let x = -hw; x <= hw; x++) p.set(cx + x, hy - hr - 2 + y, pick(o.hat, .85 - (x + hw) / (hw * 2 + 1) * .45, x + 99, y, .5)); }
+    p.rect(cx - hr - 1, hy - 5, hr * 2 + 2, 3, (i, j) => (i % 3 === 2 ? WHITE[3] : WHITE[5 - (j > 1 ? 1 : 0)])); p.disc(cx, hy - hr - 4, 2.8, WHITE, 2.8, .15);
+    if (o.hold === 'cane' && !wave) p.line(cx + 12, neck + bh - 4, cx + 13, foot - 1, BROWN[3], 2);
+    p.outline(INK); return p.done();
+}
+/* X, Y = จุดที่เท้าแตะพื้น */
+function drawFolk(x, i, X, Y, frame, dir, t) {
+    const o = FOLK[i], c = fly('folk', folkSprite, i * 8 + frame); x.save(); x.translate(Math.round(X), Math.round(Y)); if (dir < 0) x.scale(-1, 1);
+    if (o.hold === 'balloon') { const b = Math.round(Math.sin(t * 1.6) * 2), n = 24; x.fillStyle = '#5a6488'; for (let k = 0; k < n; k++) x.fillRect(-7 + Math.round(b * k / n) - (k >> 3), -20 - k, 1, 1); x.drawImage(sized('heart0', sprite('heart', 0), 2), -10 + b - 35, -54 - 35); }
+    x.drawImage(c, -24, -60); x.restore();
+}
+
+/* ---------- รถไฟของเล่น หันขวา ล้อแตะรางที่ y=52 ช่อง: 0 หัวรถจักร 1 ตู้ของขวัญ 2 ตู้ต้นไม้ 3 ตู้เด็กนั่ง ---------- */
+const CAR_W = 58, TRAIN_W = CAR_W * 4;
+function trainCar(id) {
+    const f = id & 1, n = id >> 1, p = new Pix(60, 56), wheel = (x, r) => { p.disc(x, 51 - r, r, R('1c1a34 34325a 54527e'), r, .1); p.disc(x, 51 - r, r * .45, GOLD, 3, .1); p.rect(f ? x - r + 2 : x - 1, f ? 50 - r : 53 - r * 2, f ? r * 2 - 3 : 2, f ? 2 : r * 2 - 3, GOLD[3]); };
+    if (n === 0) {
+        p.rect(4, 14, 19, 27, (i, j) => pick(RED, .8 - i * .015 - j * .008, i, j, .4)); p.rect(8, 18, 11, 10, (i, j) => i === 0 || j === 0 || i === 10 || j === 9 ? GOLD[2] : hex(j < 5 ? '#fff2b0' : '#ffd668'));
+        p.rect(1, 10, 25, 5, (i, j) => j < 3 ? WHITE[5 - (j >> 1)] : GREEN[2]);
+        p.rect(23, 23, 27, 18, (i, j) => pick(GREEN, .95 - j * .045, i, j, .4)); for (const x of [29, 41]) p.rect(x, 23, 2, 18, (i, j) => GOLD[4 - (j >> 3)]); p.disc(50, 32, 6, R('1c1a34 34325a 54527e'), 8, .1);
+        p.rect(39, 11, 6, 12, (i) => R('1c1a34 34325a 54527e')[2 - (i >> 1)]); p.rect(37, 8, 10, 4, (i, j) => GOLD[4 - (j >> 1)]); p.disc(31, 22, 3.4, GOLD, 3.4, .15); p.rect(2, 41, 52, 3, INK);
+        p.disc(54, 31, 2.6, R('ffd668 ffec9c fffbe0'), 2.6, .3); p.poly([[50, 44], [55, 44], [59, 51], [50, 51]], (x, y) => RED[y < 47 ? 3 : 2]); wheel(12, 6); wheel(27, 5); wheel(40, 5);
+    } else {
+        const c = [0, GREEN, RED, COL[3]][n];
+        if (n === 1) { giftBox(p, 8, 16, 15, 18, RED, GOLD); bow(p, 15, 14, 4.4, GOLD); giftBox(p, 26, 21, 20, 13, COL[3], WHITE); bow(p, 36, 19, 4.4, WHITE); }
+        if (n === 2) { pine(p, 27, 31, 28, R('0f3d3c 175950 2a7a66 55a386'), true, rng(5)); p.disc(27, 4, 2.4, GOLD, 2.4, .1); for (const [x, y, k] of [[24, 14, 0], [30, 19, 1], [23, 25, 1], [32, 28, 0]]) p.disc(x, y, 1.6, k ? GOLD : RED, 1.6, .1); }
+        p.rect(3, 31, 48, 12, (i, j) => pick(c, .85 - j * .05, i, j, .4)); p.rect(2, 29, 50, 3, (i, j) => GOLD[4 - (j >> 1)]); flakeShape(p, 27, 37, 3, WHITE); p.rect(51, 41, 8, 2, INK); wheel(13, 5); wheel(41, 5);
+    }
+    p.outline(INK); return p.done();
+}
+function drawRails(x, W, y) { x.fillStyle = 'rgba(92,84,128,.5)'; for (let i = 2; i < W; i += 9) x.fillRect(i, y, 4, 2); x.fillStyle = 'rgba(74,72,120,.8)'; x.fillRect(0, y - 1, W, 1); }
+/* X = ท้ายขบวน, Y = ราง */
+function drawTrain(x, X, Y, t) {
+    const f = Math.floor(t * 5) & 1; X = Math.round(X); treeShadow(x, X + TRAIN_W / 2, Y + 2, TRAIN_W / 2);
+    for (const [n, k] of [[3, 0], [2, 1], [1, 2], [0, 3]]) { const bob = Math.round(Math.max(0, Math.sin(t * 7 + k * 1.6))), a = X + k * CAR_W; if (n === 3) { drawFolk(x, 6, a + 16, Y - 6 - bob, 4 + (Math.floor(t * 4) & 1), 1, t); drawFolk(x, 5, a + 38, Y - 6 - bob, 4 + (Math.floor(t * 4 + 1) & 1), 1, t); } x.drawImage(fly('car', trainCar, n * 2 + f), a, Y - 52 - bob); }
+    x.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) { const q = (t * .45 + i / 6) % 1, r = 2 + q * 6 | 0, a = Math.round(X + CAR_W * 3 + 42 - q * 46), b = Math.round(Y - 48 - q * 24 + Math.sin(q * 6 + i) * 2); x.globalAlpha = (1 - q) * .8; x.fillRect(a - r, b - r + 1, r * 2, r * 2 - 2); x.fillRect(a - r + 1, b - r, r * 2 - 2, r * 2); } x.globalAlpha = 1;
+}
+
 /* กล่องของขวัญที่ซานต้าโปรย: มีร่มตอนลอย ไม่มีร่มตอนถึงพื้น — จุดอ้างอิงคือกลางก้นกล่อง */
 function dropSprite(k) {
     const p = new Pix(52, 72), c = [RED, COL[3], GREEN, COL[4]][k >> 1], rib = (k >> 1) % 2 ? WHITE : GOLD;
@@ -829,5 +900,5 @@ function bigGift() {
     bow(lid, 60, 24, 19, GOLD); lid.rect(56, 32, 9, 7, GOLD[2]); lid.outline(INK);
     return big = { body: body.done(), lid: lid.done() };
 }
-return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, framed, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, village, field, drawClimber, drawDrop, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
+return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, framed, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, village, field, drawClimber, drawDrop, drawFolk, drawRails, drawTrain, TRAIN_W, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
 })();

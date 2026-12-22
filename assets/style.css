@@ -19,6 +19,7 @@ button { cursor: pointer; } button, a { touch-action: manipulation; }
 .top { grid-area: 1 / 1; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 14px 20px; pointer-events: none; }
 .top > * { pointer-events: auto; }
 .top h1 { margin: 0; font: 700 21px/1.3 var(--head); white-space: nowrap; }
+.top h1 span { font: 700 28px/1 'Mountains of Christmas', var(--head); }
 .top a { color: inherit; text-decoration: none; }
 .top nav { display: flex; gap: 6px; }
 .top nav a, .top nav button { padding: 7px 14px; border: 0; border-radius: 12px; color: #fff; background: rgba(16, 24, 64, .8); font: 600 15px/1.4 var(--head); white-space: nowrap; }
@@ -95,10 +96,26 @@ button { cursor: pointer; } button, a { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .card.pop, .card.fold { animation: none; } }
 
 /* หน้าต้อนรับ */
-.home { grid-area: 1 / 1 / 3 / 2; z-index: 2; display: none; flex-direction: column; align-items: center; gap: 12px; padding: 27dvh 20px 0; text-align: center; color: var(--night2); pointer-events: none; }
+.home { grid-area: 1 / 1 / 3 / 2; z-index: 2; display: none; flex-direction: column; align-items: center; gap: 12px; padding: 14dvh 20px 0; text-align: center; color: var(--night2); pointer-events: none; }
 [data-view=home] .home { display: flex; }
 [data-view=home] .top h1 { visibility: hidden; }
 .home h2 { margin: 0; font: 700 clamp(31px, 4.8vw, 60px)/1.35 var(--head); letter-spacing: -.01em; color: var(--night2); }
+/* ชื่อหน้าปก: ตัวหนังสือสติกเกอร์ หล่นลงมาทีละตัวแล้วโยกเป็นคลื่น แตะแล้วกระโดด */
+.home .fun { font: 700 clamp(60px, min(9.4vw, 17dvh), 150px)/1.02 'Mountains of Christmas', var(--head); letter-spacing: 0; display: flex; flex-direction: column; align-items: center; user-select: none; -webkit-user-select: none; }
+.fun span { display: flex; } .fun i { position: relative; font-style: normal; padding: 0 .028em; pointer-events: auto; cursor: pointer; transform-origin: 50% 90%; --o: .055em; --w: calc(var(--o) * -1); color: var(--c);
+  text-shadow: var(--o) 0 #fff, var(--w) 0 #fff, 0 var(--o) #fff, 0 var(--w) #fff, .04em .04em #fff, -.04em .04em #fff, .04em -.04em #fff, -.04em -.04em #fff, 0 .11em #234a94, .04em .11em #234a94, -.04em .11em #234a94;
+  animation: fall .75s calc(var(--i) * 55ms) cubic-bezier(.3, 1.5, .5, 1) both, wave 2.4s calc(var(--i) * 130ms + 1s) ease-in-out infinite; }
+.fun .r { --c: #e0304e; } .fun .g { --c: #17935a; } .fun .y { --c: #ee9a12; } .fun .b { --c: #2f74e0; } .fun .p { --c: #ea5a98; }
+.fun .hat { position: absolute; width: .62em; left: -.13em; top: -.1em; transform-origin: 60% 90%; animation: hat 2.4s ease-in-out infinite; z-index: 1; }
+.fun i.pop { animation: pop .8s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes fall { from { translate: 0 -1.6em; scale: .5 1.4; opacity: 0; } 60% { scale: 1.16 .84; opacity: 1; } to { translate: 0 0; scale: 1; } }
+@keyframes wave { 0%, 100% { transform: translateY(0) rotate(-3.5deg); } 50% { transform: translateY(-.09em) rotate(3.5deg); } }
+@keyframes hat { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(-8deg); } }
+@keyframes pop { 30% { transform: translateY(-.55em) rotate(-190deg) scale(1.25); } 70% { transform: translateY(0) rotate(-360deg) scale(1.15, .85); } 100% { transform: rotate(-360deg); } }
+@keyframes say { from { transform: translateY(10px) scale(.94); opacity: 0; } } #homeSay.in { animation: say .45s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes nudge { 0%, 78%, 100% { transform: none; } 81%, 87% { transform: rotate(-1.6deg) scale(1.03); } 84%, 90% { transform: rotate(1.6deg) scale(1.03); } }
+[data-view=home] .home .red { animation: nudge 4.5s 2.5s infinite; } .home .big:active { scale: .95; }
+@media (prefers-reduced-motion: reduce) { .fun i, .fun i.pop, .fun .hat, #homeSay.in, [data-view=home] .home .red { animation: none; } }
 .home p { margin: 0; font: 400 clamp(15px, 1.5vw, 19px)/1.6 var(--body); text-wrap: balance; }
 .home .acts { flex-wrap: wrap; pointer-events: auto; margin-top: 8px; justify-content: center; }
 .home .acts .big { flex: 0 1 auto; min-width: 190px; font-size: 19px; padding: 14px 26px; }
@@ -178,7 +195,7 @@ html[data-server] .offline, html[data-cloud] .offline { display: none; }
   [data-view=grove] .hint, [data-view=pick] .hint { top: calc(60px + env(safe-area-inset-top)); }
   .bar { flex-direction: column; align-items: stretch; padding: 12px; margin: 0 10px calc(10px + env(safe-area-inset-bottom)); gap: 8px; } .sq { min-height: 44px; }
   .choose { flex-flow: row wrap; align-items: center; } .choose .big { flex: 1 0 100%; padding: 13px; font-size: 17px; }
-  .home { padding-top: 22dvh; gap: 8px; } .home .acts { width: min(100%, 420px); } .home .acts .big { min-width: 0; flex: 1 1 40%; font-size: 16.5px; padding: 13px 8px; } .home .acts .red { flex-basis: 100%; font-size: 18px; }
+  .home { padding-top: max(104px, 15dvh); gap: 8px; } .home .fun { font-size: clamp(54px, 18.5vw, 116px); } .home .acts { width: min(100%, 420px); } .home .acts .big { min-width: 0; flex: 1 1 40%; font-size: 16.5px; padding: 13px 8px; } .home .acts .red { flex-basis: 100%; font-size: 18px; }
 }
 @media (max-width: 560px) {
   /* เมนูบนเต็มความกว้าง ชื่อเว็บกับปุ่มเพลงเหลือเป็นไอคอน */
@@ -190,7 +207,7 @@ html[data-server] .offline, html[data-cloud] .offline { display: none; }
   #dlgForm { padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); gap: 12px; } #dlgForm .x { right: 8px; top: 12px; width: 46px; height: 46px; }
   .fonts button { padding: 9px 2px; } .fonts.four button { font-size: 14px; } .songs { max-height: 44dvh; } .shot { height: min(36dvh, 340px); }
 }
-@media (max-width: 380px) { .home h2 { font-size: 8.4vw; } .top { padding-left: 6px; padding-right: 6px; } .top nav a, .top nav button { font-size: 13px; padding: 0 2px; } .colors { gap: 4px; } .colors button { width: 26px; height: 26px; } .tune { gap: 8px; } .tools button { font-size: 13px; padding: 7px 4px; } .tabs button { font-size: 13.5px; } }
+@media (max-width: 380px) { .top { padding-left: 6px; padding-right: 6px; } .top nav a, .top nav button { font-size: 13px; padding: 0 2px; } .colors { gap: 4px; } .colors button { width: 26px; height: 26px; } .tune { gap: 8px; } .tools button { font-size: 13px; padding: 7px 4px; } .tabs button { font-size: 13.5px; } }
 @media (max-width: 340px) { .top h1 a { width: 36px; } #btnMusic, #btnMute { flex-basis: 34px !important; } .top nav a, .top nav button { font-size: 12px; } #editBox .acts .big { font-size: 13.5px; } .size output { display: none; } }
 @keyframes hint { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 /* โทรศัพท์แนวนอน: ต้นไม้อยู่ซ้าย กล่องของอยู่ขวา */
@@ -201,8 +218,18 @@ html[data-server] .offline, html[data-cloud] .offline { display: none; }
   .tune { display: flex; align-items: center; gap: 12px; } .colors { flex: 0 1 auto; gap: 5px; min-height: 32px; padding-left: 4px; } .colors button { flex: none; width: 26px; height: 26px; } .size { flex: 1 1 0; min-width: 0; gap: 6px; } .size span { display: none; }
   .tools button { padding: 4px 6px; font-size: 13.5px; } .tabs button { padding: 4px 2px; } .big { padding: 8px 12px; }
   .bar { flex-flow: row nowrap; align-items: center; padding: 8px 12px; margin-bottom: 8px; } .choose .big { flex: none; }
-  .home { padding-top: 54px; gap: 4px; } .home h2 { font-size: 30px; } .home p { font-size: 15px; } .home .acts { width: auto; flex-wrap: nowrap; } .home .acts .big { flex: none; padding: 10px 18px; font-size: 16px; }
+  .home { padding-top: 54px; gap: 4px; } .home .fun { font-size: 56px; flex-direction: row; gap: .25em; } .home p { font-size: 15px; } .home .acts { width: auto; flex-wrap: nowrap; } .home .acts .big { flex: none; padding: 10px 18px; font-size: 16px; }
   .card { top: 50%; bottom: auto; left: auto; right: 24px; margin: 0; translate: 0 -46%; width: 340px; max-height: calc(100% - 80px); }
 }
 @media (max-width: 1180px) and (min-height: 501px) { .count { top: calc(62px + env(safe-area-inset-top)); } #app[data-view=grove] .hint { top: calc(106px + env(safe-area-inset-top)); } }
 @media (max-width: 1180px) and (max-height: 500px) { .count { left: 66px; top: 11px; transform: none; font-size: 14px; } }
+/* แถบล่างของสวน: ไม่มีพื้นขาว เหลือป้ายชื่อเล็กกับปุ่มลอย ไม่บังฉาก */
+#groveBar { background: none; padding: 0; gap: 6px 16px; margin: 0 16px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
+#groveBar > * { pointer-events: auto; }
+#groveBar > div:first-child { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 5px 14px; border-radius: 99px; background: #fff; }
+#groveBar h2 { font-size: 15px; } #groveBar p { font-size: 13px; white-space: nowrap; }
+#groveBar .row { gap: 6px; } #groveBar .row button { min-height: 40px; padding: 6px 16px; font-size: 15px; border-radius: 12px; } #groveBar .sq { padding: 0; width: 40px; min-width: 40px; }
+#groveBar .plain, #groveBar .sq { background: #fff; } #groveBar .sq:disabled { opacity: 1; color: #a9b1c9; }
+@media (max-width: 860px) and (orientation: portrait) { #groveBar { margin: 0 10px calc(10px + env(safe-area-inset-bottom)); align-items: center; } #groveBar .row { width: 100%; max-width: 440px; } #groveBar .row button { min-height: 44px; padding: 6px 10px; } #groveBar .sq { width: 44px; flex: 0 0 44px; padding: 0; } #groveBar .green { flex: 1 1 auto; } }
+[data-view=grove] .hint.tip { animation: hint 5s forwards; }
+@media (max-width: 370px) { #groveBar .row { gap: 5px; } #groveBar .row button { font-size: 13px; padding: 6px 7px; min-width: 0; } #groveBar .row .plain { flex: 0 0 auto; } #groveBar .row .sq { width: 36px; flex: 0 0 36px; padding: 0; } }

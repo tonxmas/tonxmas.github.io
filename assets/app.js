@@ -54,7 +54,7 @@ const zooms = () => innerHeight < 500 ? [.5, .67, 1, 1.5] : innerWidth < 700 ? [
 function resize() {
     const r = $('stage').getBoundingClientRect(); if (!r.width || !r.height) return;
     dpr = Math.max(1, devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    if (view === 'grove') S = pixStep(zooms()[gv.zoom] * dpr); else if (view === 'pick') S = pixStep(Math.min(cv.width / 214, ($('pickBox').getBoundingClientRect().top - r.top - (innerWidth <= 860 ? 92 : 104)) * dpr / 256)); else if (view === 'home') S = Math.max(1, Math.floor(Math.min(cv.width / 230, cv.height / (cv.height > cv.width ? 480 : 380)))); else {
+    if (view === 'grove') S = pixStep(zooms()[gv.zoom] * dpr); else if (view === 'pick') S = pixStep(Math.min(cv.width / 214, ($('pickBox').getBoundingClientRect().top - r.top - (innerWidth <= 860 ? 92 : 104)) * dpr / 256)); else if (view === 'home') S = pixStep(Math.min(cv.width / 230, cv.height < cv.width ? cv.height / 380 : (r.bottom - document.querySelector('.home .acts').getBoundingClientRect().bottom) * dpr / 262)); else {
         const top = view === 'gift' ? (innerWidth <= 1080 ? 60 : 130) : innerWidth <= 860 ? 50 : 30;
         S = pixStep(Math.min(cv.width / 214, (cv.height - top * dpr) / viewH(curDesign())));
     }
@@ -117,6 +117,58 @@ function layoutHome() {
     hm.trees = slim ? [tree(own, W >> 1, H - 26)] : [tree(own, Math.round(W * .17), H - 34), tree(DEMO[1], Math.round(W * .83), H - 30)];
     hm.pets = slim ? [] : [['snowman', 0, W >> 1, H - 34, 4]];
 }
+/* คนเดินเล่นในหมู่บ้าน อยู่หลังต้นไม้ เดินไปหยุดโบกมือไป — who = ตัวละคร [ลำดับ, ระยะห่างจากหัวแถว], lane = ความลึก 0 ไกล 1 ใกล้ */
+const WALKERS = [
+    { who: [[0, 0]], lane: .5, v: 15, dir: 1, at: .3 }, { who: [[2, 0], [3, 23]], lane: .95, v: 11, dir: -1, at: .75, love: true }, { who: [[1, 0]], lane: .1, v: 17, dir: -1, at: .2 },
+    { who: [[4, 0], [5, 21]], lane: .72, v: 12, dir: 1, at: .82 }, { who: [[7, 0]], lane: .3, v: 8, dir: 1, at: .55 }, { who: [[6, 0]], lane: 1, v: 21, dir: 1, at: .05, sled: true }
+];
+const HELLO = ['สวัสดี!', 'สุขสันต์วันคริสต์มาส', 'หิมะตกแล้ว!', 'ไปแต่งต้นไม้กัน', 'หนาวจัง', 'วันนี้น่ารักจัง', 'ขอโกโก้ร้อนหน่อย'];
+/* วางตำแหน่งคนเดินในช่วงความลึก far–near แล้วเรียงจากไกลมาใกล้ cam = กล้องของสวน */
+function placeWalkers(list, now, far, near, cam) {
+    const len = Math.max(W + 130, 420); hm.say = [];
+    return list.map((g, i) => {
+        const c = now + i * 3.7, T = 11, w = Math.floor(c / T) * 8 + Math.min(c % T, 8), stop = still.matches || c % T > 8, u = ((g.at * len + g.v * w - g.dir * cam) % len + len) % len - 65;
+        g.x = g.dir > 0 ? u : W - u; g.y = Math.round(far + (near - far) * g.lane); g.stop = stop; return g;
+    }).sort((a, b) => a.y - b.y);
+}
+function drawWalker(g, now, t) {
+    const since = t - (g.up || -9), hop = Math.round(Math.sin(clamp(since / .6, 0, 1) * Math.PI) * 16), stop = g.stop, hi = stop || since < 2.2;
+    if (g.sled) { A.treeShadow(nx, g.x - g.dir * 38, g.y, 16); nx.fillStyle = '#6a4a30'; for (let k = 0; k < 24; k++) nx.fillRect(Math.round(g.x - g.dir * (8 + k)), g.y - 14 + Math.round(k * .3), 1, 1); nx.save(); nx.translate(Math.round(g.x - g.dir * 40), g.y); nx.scale(-g.dir, 1); A.drawItem(nx, ['sled', 0, 0, 0, 1], 0, -12); nx.restore(); }
+    for (const [who, back] of g.who) { const x = g.x - g.dir * back; if (x < -60 || x > W + 60) continue; A.treeShadow(nx, Math.round(x), g.y, 14); A.drawFolk(nx, who, x, g.y - hop, hi && !(back && g.love) ? 4 + (Math.floor(t * 4) & 1) : hi ? 1 : Math.floor(now * (g.v / 3.2) + back) & 3, g.love && !back && stop ? -g.dir : g.dir, t); }
+    if (g.love && stop) { const b = (t * .7) % 1; nx.globalAlpha = 1 - b * .7; A.drawItem(nx, ['heart', 0, 0, 0, 0], Math.round(g.x - g.dir * 12), Math.round(g.y - 62 - b * 16)); nx.globalAlpha = 1; }
+    if (since < 2.2) hm.say.push([g.x, g.y - 66 - hop, g.word]);
+}
+const walkerAt = (x, y) => WALKERS.filter(g => g.y && g.on && g.who.some(q => Math.abs(g.x - g.dir * q[1] - x) < 18) && y > g.y - 64 && y < g.y + 8).sort((a, b) => b.y - a.y)[0];
+const greet = g => { g.up = performance.now() / 1000; g.word = HELLO[Math.random() * HELLO.length | 0]; };
+/* รถไฟวิ่งผ่านหลังหมู่คน แล้วเว้นช่วงให้ฉากโล่งก่อนขบวนถัดไป */
+const TRAIN = { x: -999, y: 0, up: -9 };
+function drawRail(now, t, y) {
+    const v = 36, run = (W + A.TRAIN_W + 40) / v, c = (now + run * .45) % (run + 10); A.drawRails(nx, W, y); TRAIN.y = y;
+    TRAIN.x = still.matches ? Math.round(W * .5 - A.TRAIN_W * .2) : c < run ? c * v - A.TRAIN_W - 20 : -999; if (TRAIN.x > -900) A.drawTrain(nx, TRAIN.x, y, still.matches ? 0 : now);
+}
+const trainAt = (x, y) => x > TRAIN.x && x < TRAIN.x + A.TRAIN_W && y > TRAIN.y - 56 && y < TRAIN.y + 6;
+const toot = () => { TRAIN.up = performance.now() / 1000; }, sayToot = t => { if (t - TRAIN.up < 2 && TRAIN.x > -900) hm.say.push([TRAIN.x + A.TRAIN_W - 24, TRAIN.y - 58, 'ปู๊น ปู๊น!']); };
+/* คำทักทายตอนแตะ */
+function drawHello() {
+    if (!hm.say || !hm.say.length) return; cx.font = labelFont(); cx.textAlign = 'left'; cx.textBaseline = 'middle';
+    for (const [x0, y0, s] of hm.say) { const tw = cx.measureText(s).width, w = tw + 22 * dpr, h = 27 * dpr, x = clamp(x0 * S - w / 2, 6 * dpr, cv.width - w - 6 * dpr), y = y0 * S - h, tx = clamp(x0 * S, x + 14 * dpr, x + w - 14 * dpr); cx.fillStyle = '#fff'; cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, h / 2); else cx.rect(x, y, w, h); cx.moveTo(tx - 6 * dpr, y + h - 2); cx.lineTo(tx + 6 * dpr, y + h - 2); cx.lineTo(tx, y + h + 7 * dpr); cx.fill(); cx.fillStyle = '#18204a'; cx.fillText(s, x + (w - tw) / 2, y + h / 2 + dpr); }
+}
+/* ต้นไม้อยู่นิ่ง แตะแล้วสั่นนิดเดียวแล้วหยุด */
+function drawSway(h, t) {
+    const X = h.x - A.BX, Y = h.y - A.BY, kick = Math.max(0, 1 - (t - (h.up || -9)) / 1.4), amp = still.matches ? 0 : kick * 6, a = Math.sin(t * 13), off = y => Math.round(a * amp * Math.pow(Math.max(0, (A.BY - y) / 260), 1.6));
+    A.treeShadow(nx, h.x, h.y + 4, 84); for (let y = 0; y < A.TH; y += 4) nx.drawImage(h.art.c, 0, y, A.TW, 4, X + off(y), Y + y, A.TW, 4);
+    A.drawLights(nx, h.art.lights.map(l => ({ ...l, x: l.x + off(l.y) })), X, Y, t);
+}
+/* แตะฉากหน้าปก: ดาวกระจาย ตัวที่แตะโดนกระโดด */
+cv.addEventListener('pointerdown', ev => {
+    if (view !== 'home' || still.matches) return; const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * dpr / S, y = (ev.clientY - r.top) * dpr / S, t = performance.now() / 1000;
+    if (party.shots.length < 12) burst(x, y, t, { r: 26, n: 16 }); const cone = hm.trees.find(h => y < h.y && y > h.y - 250 && Math.abs(h.x - x) < (y - h.y + 250) * .34), p = !cone && walkerAt(x, y), h = hm.trees.find(h => Math.abs(h.x - x) < 90 && y > h.y - 250); const big = hm.pets.find(p => Math.abs(p[2] - x) < 44 && y > p[3] - 90 && y < p[3] + 20); if (p) greet(p); else if (!cone && trainAt(x, y)) toot(); else if (big) big.up = t; else if (h) h.up = t;
+});
+$('fun').addEventListener('click', ev => { const i = ev.target.closest('i'); if (!i) return; i.classList.remove('pop'); void i.offsetWidth; i.classList.add('pop'); });
+$('fun').addEventListener('animationend', ev => { if (ev.animationName === 'pop') ev.target.classList.remove('pop'); });
+/* ข้อความใต้ชื่อ สลับไปเรื่อย ๆ */
+let sayN = 0; const SAYS = ['แต่งเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ', 'ไม่ต้องสมัคร แต่งได้เลย', 'ส่งต้นไม้เซอร์ไพรส์คนพิเศษ', 'ชวนเพื่อนมาปลูกด้วยกันทั้งแก๊ง', 'แตะซานต้าในสวน แล้วรอรับของขวัญ'];
+setInterval(() => { if (view !== 'home' || document.hidden || still.matches) return; const p = $('homeSay'), d = clock(), n = d.getMonth() === 11 ? 25 - d.getDate() : -1, all = n > 0 ? [...SAYS, `อีก ${n} วันก็คริสต์มาสแล้ว`] : SAYS; p.textContent = all[++sayN % all.length]; p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); }, 3600);
 const SKY = 17, away = () => W + A.SLEIGH_W + 60;
 const sleighAt = t => { const u = still.matches ? .55 : (t / SKY + .42) % 1; return [Math.round(u * away() - A.SLEIGH_W), !hm.slim && innerHeight < 500 ? -200 : Math.round(Math.max(H * (hm.slim ? .085 : .07), hm.slim ? 58 * dpr / S : 0) + Math.sin(u * 7) * H * .022)]; };
 function drawHome(t) {
@@ -127,9 +179,9 @@ function drawHome(t) {
     const [sx, sy] = sleighAt(now), rs = A.rng(4), cs = ['#fff6be', '#ffffff', '#fbd860', '#ffaec6'];
     for (let i = 0; i < 40; i++) { const a = rs(), b = rs(), k = rs(), life = (a + now * .55) % 1, s = life < .3 ? 2 : 1, x = sx + 6 - life * 110, y = sy + 48 + (b - .5) * 26 * (.3 + life) + life * 12; if (life > .9 || Math.sin(now * 9 + i) < -.5) continue; nx.fillStyle = cs[k * 4 | 0]; nx.fillRect(x | 0, y | 0, s, s); if (s > 1 && i % 3 === 0) { nx.fillRect((x | 0) - 2, y | 0, 6, 1); nx.fillRect(x | 0, (y | 0) - 2, 1, 6); } }
     A.drawSleigh(nx, sx, sy, now);
-    for (const h of hm.trees) { A.treeShadow(nx, h.x, h.y + 4, 84); nx.drawImage(h.art.c, h.x - A.BX, h.y - A.BY); A.drawLights(nx, h.art.lights, h.x - A.BX, h.y - A.BY, t); }
-    hm.pets.forEach((p, i) => { const hop = still.matches || p[0] === 'gift' || p[0] === 'snowman' ? 0 : Math.round(Math.max(0, Math.sin(now * 3.4 + i * 1.7)) * 4); A.treeShadow(nx, p[2], p[3] + 12, Math.round(13 * A.SIZES[p[4]])); A.drawItem(nx, [p[0], p[1], 0, -hop, p[4]], p[2], p[3]); });
-    snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
+    drawRail(now, t, hm.hz + 36); WALKERS.forEach(g => { g.on = true; }); for (const g of placeWalkers(WALKERS, now, hm.hz + 50, H - 44, 0)) drawWalker(g, now, t); sayToot(t); for (const h of hm.trees) drawSway(h, t);
+    hm.pets.forEach((p, i) => { const hop = still.matches ? 0 : Math.round(Math.sin(clamp((t - (p.up || -9)) / .7, 0, 1) * Math.PI) * 40); A.treeShadow(nx, p[2], p[3] + 12, Math.round(13 * A.SIZES[p[4]])); A.drawItem(nx, [p[0], p[1], 0, -hop, p[4]], p[2], p[3]); });
+    drawShots(t); snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S); drawHello();
 }
 
 /* ================= แต่งต้น ================= */
@@ -515,8 +567,8 @@ async function loadGrove(code) {
 }
 function countGrove() {
     const d = gv.data, demo = d.code === 'demo';
-    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? (d.many ? `${d.total} ต้นล่าสุดในสวน` : `${d.total.toLocaleString('th-TH')} ต้นในสวน`) + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') + (d.plants.length > 4 ? demo ? ' ลากเพื่อเดินดู' : ' ลากเพื่อเดินดู แตะต้นไม้ดูเจ้าของ' : ' แตะต้นไม้ดูเจ้าของ') + ' แตะซานต้ารับของขวัญ' : 'ยังไม่มีใครปลูก แตะซานต้ารับของขวัญ';
-    $('hint').textContent = d.plants.length ? '' : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน';
+    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? `${d.total.toLocaleString('th-TH')} ต้น` + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') : 'ยังไม่มีใครปลูก';
+    $('hint').classList.toggle('tip', !!d.plants.length); $('hint').textContent = d.plants.length ? (demo ? '' : 'แตะต้นไม้ดูเจ้าของ ') + 'แตะซานต้ารับของขวัญ' : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน';
 }
 /* สวนออนไลน์: ถามหาต้นใหม่เป็นระยะระหว่างเปิดดู ต้นเดิมอยู่ที่เดิม */
 setInterval(async () => {
@@ -606,9 +658,13 @@ function drawGrove(t) {
     fireworks(t); drawShots(t);
     const low = innerWidth < 1180 && innerHeight >= 500 ? 104 : 56; gv.sl = [Math.round(u * (W + A.SLEIGH_W + 60) - A.SLEIGH_W), Math.round(Math.max(low * dpr / S, gv.hz * .15) + Math.sin(u * 7) * 6)];
     A.drawSleigh(nx, gv.sl[0], gv.sl[1], now);
+    // รถไฟผ่านหน้าบ้าน และคนเดินเล่นระหว่างต้นไม้ อยู่หลังต้นแถวหน้าเสมอ
+    drawRail(now, t, gv.hz + 42); const front = Math.max(gv.hz + 70, ...gv.slots.map(s => s.y)) - 18, crowd = W < 330 ? [0, 1, 3] : [0, 1, 3, 5]; WALKERS.forEach((g, i) => { g.on = crowd.includes(i); });
+    const folk = placeWalkers(WALKERS.filter(g => g.on), now, Math.min(gv.hz + 56, front), Math.min(gv.hz + 92, front), cam); sayToot(t);
     let budget = 3; const labels = [], near = gv.slots.filter(s => Math.abs(s.x - gv.x) < W / 2 + 130);
     const hid = s => near.some(o => o.y > s.y && Math.abs(o.x - s.x) < 74 * (1 - (o.y - s.y - 10) / 230) + plateW(s.p) / 2 && o.y - 224 < s.y);   // ป้ายที่ต้นข้างหน้าบังไม่ต้องวาด
     for (const s of gv.slots) {
+        while (folk[0] && folk[0].y <= s.y) drawWalker(folk.shift(), now, t);
         const x = s.x - cam; if (x < -130 || x > W + 130) continue;
         if (!s.p.art) { if (!budget) { continue; } budget--; s.p.art = A.renderTree(A.framed(s.p.design)); }
         const ox = x - A.BX, oy = s.y - A.BY, g = s.p.id === gv.freshId && !still.matches ? clamp((t - gv.born) / 1.1, 0, 1) : 1; A.treeShadow(nx, x, s.y + 4, 80);
@@ -616,6 +672,7 @@ function drawGrove(t) {
         if (hid(s)) continue;
         labels.push(s);
     }
+    for (const g of folk) drawWalker(g, now, t);
     drawDrops(t); snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
     // ป้ายชื่อ: คำนวณจุดเริ่มเอง เพราะบางเบราว์เซอร์บนมือถือไม่จัดกลางข้อความให้
     cx.font = labelFont(); cx.textAlign = 'left'; cx.textBaseline = 'middle';
@@ -625,6 +682,7 @@ function drawGrove(t) {
         const hit = () => put.find(o => x < o[0] + o[2] && o[0] < x + w && y < o[1] + h && o[1] < y + h); for (let k = 0, o; k < 3 && (o = hit()); k++) y = o[1] - h - 3 * dpr; if (hit()) continue; put.push([x, y, w]);
         cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, h / 2); else cx.rect(x, y, w, h); cx.fillStyle = s.p.mine ? '#ffd95e' : '#ffffff'; cx.fill(); cx.fillStyle = '#18204a'; cx.fillText(s.p.label, x + (w - tw) / 2, y + h / 2 + dpr);
     }
+    drawHello();
 }
 const labelFont = () => `600 ${13.5 * dpr}px Prompt, system-ui, sans-serif`, plateH = () => Math.ceil(20 * dpr / S);
 function plateW(p) { const k = S + '|' + dpr; if (p.wk !== k) { cx.font = labelFont(); p.w = Math.ceil((cx.measureText(p.label).width + 14 * dpr) / S); p.wk = k; } return p.w; }
@@ -634,7 +692,9 @@ function groveMove(ev) { if (!pan) return; const d = ev.clientX - pan.x; if (Mat
 function groveUp(ev, cancel) { const p = pan; pan = null; if (!p || p.moved || cancel) return; const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * dpr / S + Math.round(gv.x - W / 2), y = (ev.clientY - r.top) * dpr / S;
     // แตะเลื่อน (เผื่อขอบให้นิ้ว) หรือซานต้าบนปล่องไฟ: ได้ของขวัญ
     const sx = x - Math.round(gv.x - W / 2), pad = 14 * dpr / S, c = gv.sky.chim; if (sx > gv.sl[0] - pad && sx < gv.sl[0] + A.SLEIGH_W + pad && y > gv.sl[1] - pad && y < gv.sl[1] + 66 + pad) return dropGift(sx, gv.sl[1] + 70);
-    for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (h > -10 - plateH() && h < 236 && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * (1 - h / 250) + 6)) return showTag(s.p, ev); }
+    const w = still.matches ? null : walkerAt(sx, y);
+    for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (w && w.y > s.y) break; if (h > -10 - plateH() && h < 236 && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * (1 - h / 250) + 6)) return showTag(s.p, ev); }
+    if (w) return greet(w); if (!still.matches && trainAt(sx, y)) return toot();
     if (Math.abs(sx - c.x) < 26 + pad && y > c.top - 46 - pad && y < c.roof) dropGift(c.x, c.top - 10); }
 function showTag(p, ev) {
     const t = $('tag'); t.textContent = ''; t.append(el('strong', { textContent: p.label }), el('span', { textContent: !p.date ? 'ต้นตัวอย่าง' : (p.mine ? 'ต้นของคุณ ปลูกเมื่อ ' : 'ปลูกเมื่อ ') + p.date }));
@@ -654,7 +714,7 @@ async function go(v, code, push = true) {
     if (n !== navN) return; view = v; app.dataset.view = v; sprite = null; $('homeOld').hidden = !trees.length; if (v !== 'grove') $('hint').textContent = '';
     if (v === 'grove' && gv.data.pack) { code = gv.data.pack; if (!push) history.replaceState(null, '', urlOf(v, code)); }
     if (push) history.pushState(null, '', v === 'home' ? location.pathname : v === 'edit' || v === 'pick' ? location.pathname + (local ? '#' : '?') + v : urlOf(v, code));
-    document.title = v === 'grove' ? gv.data.name + ' · สวนต้นคริสต์มาส' : v === 'gift' ? 'มีของขวัญส่งถึง ' + gift.to : 'แต่งต้นคริสต์มาส';
+    document.title = v === 'grove' ? gv.data.name + ' · สวนต้นคริสต์มาส' : v === 'gift' ? 'มีของขวัญส่งถึง ' + gift.to : 'Merry Christmas · แต่งต้นคริสต์มาส';
     document.querySelectorAll('.top nav > *').forEach(b => { const on = b.dataset.go === v && (v !== 'grove' || code === 'public') || (b.id === 'btnGroves' && v === 'grove' && code !== 'public'); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     cv.setAttribute('aria-label', v === 'edit' ? 'ต้นไม้ของคุณ ใช้ลูกศรเลื่อนตำแหน่ง กด Enter เพื่อวาง' : v === 'grove' ? 'สวนต้นคริสต์มาส ใช้ลูกศรซ้ายขวาเพื่อเดินดู กด Enter เพื่อรับของขวัญจากซานต้า' : v === 'home' ? 'หมู่บ้านคริสต์มาส ซานต้านั่งรถเลื่อนลอยอยู่บนฟ้า' : 'กล่องของขวัญ'); cv.style.cursor = v === 'edit' ? 'crosshair' : v === 'home' ? 'default' : 'pointer'; cv.tabIndex = v === 'home' ? -1 : 0;
     if (v === 'edit') ui(); if (v === 'pick') { pk.pan = null; pkShow(); $('hint').textContent = 'ปัดซ้ายขวาเพื่อดูต้นไม้'; cv.setAttribute('aria-label', 'เลือกต้นไม้ ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนต้น กด Enter เพื่อเลือก'); cv.style.cursor = 'grab'; } tick(); resize();

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>แต่งต้นคริสต์มาส</title>
+<title>Merry Christmas · แต่งต้นคริสต์มาส</title>
 <meta name="description" content="แต่งต้นคริสต์มาสพิกเซลของคุณเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ">
-<meta property="og:title" content="แต่งต้นคริสต์มาส">
+<meta property="og:title" content="Merry Christmas · แต่งต้นคริสต์มาส">
 <meta property="og:description" content="แต่งต้นคริสต์มาสพิกเซลของคุณเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ">
 <meta property="og:image" content="https://tonxmas.github.io/assets/share.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -13,13 +13,13 @@
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&family=Mitr:wght@400;500&family=Mali:wght@400;600&family=Sriracha&family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&family=Mitr:wght@400;500&family=Mountains+of+Christmas:wght@700&family=Mali:wght@400;600&family=Sriracha&family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=13">
 </head>
 <body>
 <div id="app" data-view="load">
   <header class="top">
-    <h1><a href="./" data-go="home"><svg viewBox="0 0 13 12" width="22" height="20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h1v1H6zM5 1h3v1H5zM4 2h5v1H4zM3 3h7v1H3zM2 4h9v1H2zM1 5h11v1H1zM2 6h9v6H8V8H5v4H2z"/></svg><span>แต่งต้นคริสต์มาส</span></a></h1>
+    <h1><a href="./" data-go="home"><svg viewBox="0 0 13 12" width="22" height="20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h1v1H6zM5 1h3v1H5zM4 2h5v1H4zM3 3h7v1H3zM2 4h9v1H2zM1 5h11v1H1zM2 6h9v6H8V8H5v4H2z"/></svg><span lang="en">Merry Christmas</span></a></h1>
     <nav aria-label="หน้า">
       <a href="#edit" data-go="edit">ต้นของฉัน</a>
       <a href="#grove=public" data-go="grove" class="online">สวนกลาง</a>
@@ -37,8 +37,8 @@
   </main>
 
   <section class="home" id="homeBox" aria-label="ยินดีต้อนรับ">
-    <h2>มาแต่งต้นคริสต์มาสกัน</h2>
-    <p>แต่งเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ</p>
+    <h2 class="fun" id="fun" lang="en" aria-label="Merry Christmas"><span aria-hidden="true"><i class="r" style="--i:0"><svg class="hat" viewBox="0 0 16 13" shape-rendering="crispEdges"><path fill="#1c1226" d="M6 0h5v1h2v2h1v3h1v3h1v4H1V9h1V6h1V4h1V2h2z"/><path fill="#d8304a" d="M6 1h5v1h1v2h1v3h1v2H3V7h1V4h1V2h1z"/><path fill="#f0677a" d="M7 2h2v1H7zM6 3h1v3H5V5h1z"/><path fill="#fff" d="M2 9h13v3H2zM1 3h3v3H1z"/><path fill="#cfdcf0" d="M2 11h13v1H2z"/></svg>M</i><i class="g" style="--i:1">e</i><i class="y" style="--i:2">r</i><i class="b" style="--i:3">r</i><i class="p" style="--i:4">y</i></span><span aria-hidden="true"><i class="r" style="--i:5">C</i><i class="g" style="--i:6">h</i><i class="y" style="--i:7">r</i><i class="b" style="--i:8">i</i><i class="p" style="--i:9">s</i><i class="r" style="--i:10">t</i><i class="g" style="--i:11">m</i><i class="y" style="--i:12">a</i><i class="b" style="--i:13">s</i></span></h2>
+    <p id="homeSay">แต่งเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ</p>
     <div class="acts">
       <a class="big red" href="#pick" data-go="pick">สร้างต้นของฉัน</a>
       <a class="big plain" href="#edit" data-go="edit" id="homeOld" hidden>แต่งต้นเดิมต่อ</a>
@@ -103,11 +103,11 @@
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast" role="alert" hidden></div>
-<script src="assets/art.js?v=12"></script>
-<script src="assets/local.js?v=12"></script>
-<script src="assets/config.js?v=12"></script>
-<script src="assets/cloud.js?v=12"></script>
-<script src="assets/music.js?v=12"></script>
-<script src="assets/app.js?v=12"></script>
+<script src="assets/art.js?v=13"></script>
+<script src="assets/local.js?v=13"></script>
+<script src="assets/config.js?v=13"></script>
+<script src="assets/cloud.js?v=13"></script>
+<script src="assets/music.js?v=13"></script>
+<script src="assets/app.js?v=13"></script>
 </body>
 </html>
