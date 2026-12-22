@@ -196,6 +196,11 @@ function bow(p, cx, cy, s, ramp) {
     }
     p.disc(cx, cy, Math.max(1.6, s * .28), ramp, Math.max(1.8, s * .32), .1);
 }
+function sockShape(p, dx, dy, r, alt) {
+    const q = [[24, 22], [33, 22], [33, 32], [32, 37], [28, 39], [21, 39], [18, 36], [20, 33], [24, 31]].map(([x, y]) => [x + dx, y + dy]);
+    p.poly(q, (x, y) => pick(alt && ((y - dy) + ((x - dx) < 24 ? 24 - x + dx : 0)) % 6 < 3 ? alt : r, .74 - (x - dx - 20) * .025 - (y - dy - 22) * .012, x, y, .5));
+    p.disc(20.5 + dx, 36.5 + dy, 2.6, alt ? r : WHITE, 2.4); p.rect(22 + dx, 18 + dy, 13, 5, (i, j, x, y) => pick(WHITE, .92 - i * .04 - (j > 3 ? .25 : 0) - ((i + j) % 3 === 0 ? .15 : 0), x, y, .5));
+}
 function cap(p, x, y) { p.rect(x - 1, y - 2, 3, 2, (i, j) => GOLD[4 - i - j]); p.set(x, y - 3, GOLD[3]); }
 function heartShape(p, cx, cy, s, ramp) {
     for (let y = -Math.ceil(s * 1.3); y <= s * 1.3; y++) for (let x = -Math.ceil(s * 1.3); x <= s * 1.3; x++) {
@@ -267,6 +272,14 @@ const DRAW = {
         p.rect(22, 18, 13, 5, (i, j, x, y) => pick(WHITE, .92 - i * .04 - (j > 3 ? .25 : 0) - ((i + j) % 3 === 0 ? .15 : 0), x, y, .5)); p.line(34, 15, 34, 18, GOLD[3]);
         flakeShape(p, 28, 28, 2, WHITE);
     },
+    stripesock(p, r, c) { sockShape(p, 0, 0, r, c === 6 ? RED : WHITE); },
+    giftsock(p, r, c) {
+        const g = c === 2 ? RED : GREEN; p.rect(20, 11, 8, 11, (i, j, x, y) => i === 3 || i === 4 ? GOLD[4 - (j > 4)] : pick(g, .8 - i * .05 - j * .02, x, y, .5)); bow(p, 24, 10, 3.6, GOLD);
+        for (let y = 21; y > 11; y--) for (let k = 0; k < 2; k++) p.set(32 + k, y, ((y + k) % 4 < 2 ? RED : WHITE)[4 - k]);
+        for (const [x, y] of [[33, 10], [34, 9], [35, 8], [36, 8], [37, 9], [38, 10], [38, 11]]) { p.set(x, y, (x % 4 < 2 ? RED : WHITE)[4]); p.set(x, y + 1, (x % 4 < 2 ? RED : WHITE)[3]); }
+        sockShape(p, 0, 4, r);
+    },
+    socks(p, r, c) { sockShape(p, 7, -2, c === 2 ? RED : GREEN, WHITE); sockShape(p, -6, 2, r); p.line(22, 15, 22, 20, GOLD[2]); p.line(36, 13, 36, 16, GOLD[2]); p.line(20, 15, 42, 12, GOLD[3]); p.line(20, 14, 42, 11, GOLD[4]); },
     icicle(p, r) { p.rev(28, 19, 41, t => 3.2 * (1 - t) + .4 + Math.sin(t * 16) * .5 * (1 - t), r.slice(1), (a, t) => Math.sin(t * 16) * .14); cap(p, 28, 19); },
     candle(p, r) {
         p.disc(28, 38, 5, GOLD, 2); p.rev(28, 27, 37, () => 2.2, r, (a, t, x, y) => (y + x) % 5 === 0 ? .2 : 0); p.rect(26, 27, 2, 3, r[5]); p.set(28, 26, INK);
@@ -431,12 +444,12 @@ const DRAW = {
 };
 const KINDS = [
     ['ball', 'ลูกบอล'], ['stripe', 'บอลลาย'], ['tiny', 'บอลจิ๋ว'], ['drop', 'หยดแก้ว'], ['bell', 'กระดิ่ง'], ['cane', 'ลูกกวาด'], ['star', 'ดาว'], ['heart', 'หัวใจ'],
-    ['flake', 'เกล็ดหิมะ'], ['bow', 'โบว์'], ['ginger', 'ขนมปังขิง'], ['sock', 'ถุงเท้า'], ['mitten', 'ถุงมือ'], ['icicle', 'แท่งน้ำแข็ง'], ['candle', 'เทียน'], ['cone', 'ลูกสน'],
+    ['flake', 'เกล็ดหิมะ'], ['bow', 'โบว์'], ['ginger', 'ขนมปังขิง'], ['sock', 'ถุงเท้า'], ['stripesock', 'ถุงเท้าลาย'], ['giftsock', 'ถุงของขวัญ'], ['socks', 'ถุงเท้าคู่'], ['mitten', 'ถุงมือ'], ['icicle', 'แท่งน้ำแข็ง'], ['candle', 'เทียน'], ['cone', 'ลูกสน'],
     ['santa', 'ซานต้า'], ['deer', 'กวาง'], ['angel', 'นางฟ้า'], ['bird', 'นกน้อย'], ['wreath', 'พวงหรีด'], ['holly', 'ใบฮอลลี่'], ['globe', 'ลูกแก้วหิมะ'], ['lolly', 'อมยิ้ม'],
     ['shroom', 'เห็ด'], ['moon', 'พระจันทร์'], ['letter', 'จดหมาย'], ['disco', 'ลูกดิสโก้']];
 const GROUND = [['gift', 'กล่องกว้าง'], ['tall', 'กล่องสูง'], ['teddy', 'ตุ๊กตาหมี'], ['snowman', 'สโนว์แมน'], ['cat', 'แมวหลับ'], ['train', 'รถไฟ'], ['lantern', 'โคมไฟ'],
     ['penguin', 'เพนกวิน'], ['dog', 'น้องหมา'], ['elephant', 'ช้าง'], ['nut', 'ทหารไม้'], ['sled', 'เลื่อนหิมะ'], ['tuktuk', 'ตุ๊กตุ๊ก'], ['cake', 'เค้ก'], ['cocoa', 'โกโก้ร้อน'], ['poin', 'พอยน์เซตเทีย']];
-const DEFCOL = { ball: 0, stripe: 0, tiny: 1, drop: 4, bell: 1, cane: 0, star: 1, heart: 5, flake: 3, bow: 0, ginger: 0, sock: 0, mitten: 3, icicle: 3, candle: 6, cone: 0, gift: 0, tall: 2, teddy: 0, snowman: 0, cat: 1, train: 0, lantern: 0, santa: 0, deer: 0, angel: 6, bird: 0, wreath: 0, holly: 0, globe: 0, lolly: 5, shroom: 0, moon: 1, letter: 0, disco: 6, penguin: 0, dog: 0, elephant: 0, nut: 0, sled: 0, tuktuk: 2, cake: 0, cocoa: 0, poin: 0, lights: 0, beads: 1, tinsel: 1 };
+const DEFCOL = { ball: 0, stripe: 0, tiny: 1, drop: 4, bell: 1, cane: 0, star: 1, heart: 5, flake: 3, bow: 0, ginger: 0, sock: 0, stripesock: 0, giftsock: 0, socks: 0, mitten: 3, icicle: 3, candle: 6, cone: 0, gift: 0, tall: 2, teddy: 0, snowman: 0, cat: 1, train: 0, lantern: 0, santa: 0, deer: 0, angel: 6, bird: 0, wreath: 0, holly: 0, globe: 0, lolly: 5, shroom: 0, moon: 1, letter: 0, disco: 6, penguin: 0, dog: 0, elephant: 0, nut: 0, sled: 0, tuktuk: 2, cake: 0, cocoa: 0, poin: 0, lights: 0, beads: 1, tinsel: 1 };
 const sprCache = new Map();
 function sprite(kind, color) {
     const key = kind + color; let s = sprCache.get(key);
@@ -519,15 +532,20 @@ function drawString(p, kind, color, pts, ox, oy, lights) {
 }
 
 /* ---------- ประกอบต้น ---------- */
+/* ของที่อยู่นอกตัวต้น (มุมฉาก ขอบข้าง) ไม่อยู่ในภาพต้นไม้ หน้าเว็บวาดแยกตามขนาดจอ */
+const far = it => !Array.isArray(it[2]) && (Math.abs(it[2]) > 118 || it[3] < -246 || it[3] > 38);
+function putItem(x, it, ox, oy, lights) {
+    drawItem(x, it, ox, oy); const k = SIZES[it[4] === undefined ? 1 : it[4]];
+    if (it[0] === 'candle') lights.push({ x: ox + it[2], y: Math.round(oy + it[3] - 6 * k), c: 'ffc060', p: it[2], s: 1, k });
+    if (it[0] === 'lantern') lights.push({ x: ox + it[2], y: Math.round(oy + it[3] + 12 - 12 * k), c: 'ffb050', p: it[2], s: 2, k });
+}
 function renderTree(d) {
     const c = document.createElement('canvas'); c.width = TW; c.height = TH;
     const x = c.getContext('2d'), base = bareTree(d.shape, d.color, d.snow), lights = [];
     x.drawImage(base.c, 0, 0);
     for (const it of d.items) {
         if (Array.isArray(it[2])) { const p = new Pix(TW, TH); for (const a of fitString(it[2], d)) drawString(p, it[0], it[1], a, BX, BY, lights); x.drawImage(p.done(), 0, 0); continue; }
-        drawItem(x, it, BX, BY); const k = SIZES[it[4] === undefined ? 1 : it[4]];
-        if (it[0] === 'candle') lights.push({ x: BX + it[2], y: Math.round(BY + it[3] - 6 * k), c: 'ffc060', p: it[2], s: 1, k });
-        if (it[0] === 'lantern') lights.push({ x: BX + it[2], y: Math.round(BY + it[3] + 12 - 12 * k), c: 'ffb050', p: it[2], s: 2, k });
+        if (!far(it)) putItem(x, it, BX, BY, lights);
     }
     if (d.top < 5) {
         const ty = base.top + [-1, 0, -6, 0, -4][d.top];
@@ -664,5 +682,5 @@ function bigGift() {
     bow(lid, 60, 24, 19, GOLD); lid.rect(56, 32, 9, 7, GOLD[2]); lid.outline(INK);
     return big = { body: body.done(), lid: lid.done() };
 }
-return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, fadeTop, drawLights, treeShadow, drawFire, bigGift, rng };
+return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, fadeTop, drawLights, treeShadow, drawFire, bigGift, rng };
 })();

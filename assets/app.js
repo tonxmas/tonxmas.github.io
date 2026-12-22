@@ -90,6 +90,9 @@ function paintScene(x, t) {
         if (k.tree >= 1) { x.drawImage(sprite.c, ox, oy); A.drawLights(x, sprite.lights, ox, oy, t); }
         else if (h > 0) x.drawImage(sprite.c, 0, 0, A.TW, A.BY + 6, ox + ((A.TW - A.TW * k.tree) >> 1), baseY - h, Math.round(A.TW * k.tree), h + 6);
     }
+    // ของที่มุมและขอบฉาก: จอแคบกว่าตอนแต่งจะขยับเข้ามาอยู่ริมจอ
+    const out = k.tree > .6 ? curDesign().items.filter(i => A.far(i) && !(drag && drag.it === i)) : [];
+    if (out.length) { const lights = []; x.globalAlpha = Math.min(1, (k.tree - .6) / .4); for (const it of out) A.putItem(x, show(it), W >> 1, baseY, lights); x.globalAlpha = 1; if (k.tree >= 1) A.drawLights(x, lights, 0, 0, t); }
     if (g && k.box > 0) {
         const b = A.bigGift(), X = (W >> 1) - 50 + k.shake, Y = baseY - 64; x.globalAlpha = k.box > .66 ? 1 : k.box > .33 ? .66 : .33;
         x.drawImage(b.body, X, Y); x.globalAlpha = k.lidA; if (k.lidA > 0) x.drawImage(b.lid, X - 10 + k.lidX, Y - 44 - k.lidY); x.globalAlpha = 1;
@@ -105,23 +108,26 @@ const ground = new Set(A.GROUND.map(g => g[0]));
 function snap() { undoStack.push(JSON.stringify(design)); if (undoStack.length > 60) undoStack.shift(); $('undo').disabled = false; }
 function undo() { const s = undoStack.pop(); if (!s) return; design = JSON.parse(s); sel = null; resize(); touch(); ui(); }
 const at = ev => { const r = cv.getBoundingClientRect(); return { x: Math.round((ev.clientX - r.left) * dpr / S - W / 2), y: Math.round((ev.clientY - r.top) * dpr / S - baseY) }; };
-const inX = v => clamp(Math.round(v), -118, 118), inY = (v, k) => clamp(Math.round(v), -246, ground.has(k) ? 24 : 32);
+/* วางของได้ทั่วฉากที่เห็นบนจอ ส่วนสายพาดอยู่ได้เฉพาะรอบต้น */
+const inX = v => { const m = Math.max(20, Math.min(500, (W >> 1) - 8)); return clamp(Math.round(v), -m, m); }, inY = v => clamp(Math.round(v), Math.max(-500, 10 - baseY), Math.min(200, H - baseY - 6));
+const strX = v => clamp(Math.round(v), -118, 118), strY = v => clamp(Math.round(v), -246, 32);
+const show = it => isStr(it) || !A.far(it) ? it : [it[0], it[1], inX(it[2]), inY(it[3]), it[4]];
 function hit(p) {
     for (let i = design.items.length - 1; i >= 0; i--) {
         const it = design.items[i];
         if (isStr(it)) for (const a of A.fitString(it[2], design)) { for (let j = 0; j + 3 < a.length; j += 2) { const dx = a[j + 2] - a[j], dy = a[j + 3] - a[j + 1], q = clamp(((p.x - a[j]) * dx + (p.y - a[j + 1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (Math.hypot(p.x - a[j] - dx * q, p.y - a[j + 1] - dy * q) < 5) return it; } }
-        else { const g = ground.has(it[0]), k = A.SIZES[sz(it)], dx = p.x - it[2], dy = p.y - it[3] - (g ? 12 - 14 * k : 0); if (Math.abs(dx) < Math.max(6, (g ? 14 : it[0] === 'tiny' ? 5 : 9) * k) && Math.abs(dy) < Math.max(6, (g ? 15 : it[0] === 'tiny' ? 5 : 11) * k)) return it; }
+        else { const g = ground.has(it[0]), k = A.SIZES[sz(it)], s = show(it), dx = p.x - s[2], dy = p.y - s[3] - (g ? 12 - 14 * k : 0); if (Math.abs(dx) < Math.max(6, (g ? 14 : it[0] === 'tiny' ? 5 : 9) * k) && Math.abs(dy) < Math.max(6, (g ? 15 : it[0] === 'tiny' ? 5 : 11) * k)) return it; }
     }
     return null;
 }
 function boxOf(it) {
     if (isStr(it)) { const f = A.fitString(it[2], design).flat(), a = f.length ? f : it[2], xs = a.filter((_, i) => !(i % 2)), ys = a.filter((_, i) => i % 2); return [Math.min(...xs) - 5, Math.min(...ys) - 5, Math.max(...xs) + 5, Math.max(...ys) + 9]; }
-    const k = A.SIZES[sz(it)], g = ground.has(it[0]), w = Math.round((g ? 18 : 12) * k), cy = g ? 12 - 16 * k : 0; return [it[2] - w, Math.round(it[3] + cy - w), it[2] + w, Math.round(it[3] + cy + w)];
+    it = show(it); const k = A.SIZES[sz(it)], g = ground.has(it[0]), w = Math.round((g ? 18 : 12) * k), cy = g ? 12 - 16 * k : 0; return [it[2] - w, Math.round(it[3] + cy - w), it[2] + w, Math.round(it[3] + cy + w)];
 }
 const corner = p => { if (!sel || isStr(sel)) return false; const b = boxOf(sel); return [b[0], b[2]].some(x => Math.abs(p.x - x) < 5) && [b[1], b[3]].some(y => Math.abs(p.y - y) < 5); };
 const nearest = k => A.SIZES.reduce((a, v, i) => Math.abs(v - k) < Math.abs(A.SIZES[a] - k) ? i : a, 0);
 function full() { if (design.items.length < 160) return false; toast('ต้นนี้ใส่ครบ 160 ชิ้นแล้ว ลบบางชิ้นก่อนจึงจะใส่เพิ่มได้'); return true; }
-function place(p) { if (full()) return; snap(); design.items.push([tool, colorOf[tool], inX(p.x), inY(p.y, tool), szOf(tool)]); touch(); ui(); }
+function place(p) { if (full()) return; snap(); design.items.push([tool, colorOf[tool], inX(p.x), inY(p.y), szOf(tool)]); touch(); ui(); }
 function erase(it) { snap(); design.items = design.items.filter(i => i !== it); sel = null; touch(); ui(); }
 
 cv.addEventListener('pointerdown', ev => {
@@ -131,17 +137,17 @@ cv.addEventListener('pointerdown', ev => {
     if (view !== 'edit') return;
     cv.setPointerCapture(ev.pointerId); const p = ptr = at(ev);
     if (tool === 'erase') { const it = hit(p); if (it) erase(it); return; }
-    if (tool === 'hand' && corner(p)) { const g = ground.has(sel[0]); drag = { it: sel, rs: Math.max(2, g ? Math.abs(p.x - sel[2]) : Math.hypot(p.x - sel[2], p.y - sel[3])) / A.SIZES[sz(sel)], orig: JSON.stringify(sel), before: JSON.stringify(design) }; dirty = true; return; }
+    if (tool === 'hand' && corner(p)) { const g = ground.has(sel[0]), s = show(sel); drag = { it: sel, rs: Math.max(2, g ? Math.abs(p.x - s[2]) : Math.hypot(p.x - s[2], p.y - s[3])) / A.SIZES[sz(sel)], orig: JSON.stringify(sel), before: JSON.stringify(design) }; dirty = true; return; }
     if (tool === 'hand') { const it = sel = hit(p); if (it) drag = { it, from: p, orig: JSON.stringify(it), before: JSON.stringify(design) }; ui(); dirty = true; return; }
-    if (STR[tool]) { if (!full()) drag = { pts: [inX(p.x), inY(p.y)] }; return; }
+    if (STR[tool]) { if (!full()) drag = { pts: [strX(p.x), strY(p.y)] }; return; }
     drag = { stamp: true };
 });
 cv.addEventListener('pointermove', ev => {
     if (view === 'grove') return groveMove(ev);
     if (view !== 'edit' || (drag && !keyCur && !ev.buttons)) return; const p = ptr = at(ev);
-    if (drag && drag.pts) { const a = drag.pts, n = a.length, x = inX(p.x), y = inY(p.y); if (n < 158 && Math.hypot(x - a[n - 2], y - a[n - 1]) >= 6) a.push(x, y); }
-    if (drag && drag.rs) { const it = drag.it; it[4] = nearest((ground.has(it[0]) ? Math.abs(p.x - it[2]) : Math.hypot(p.x - it[2], p.y - it[3])) / drag.rs); showSize(); }
-    else if (drag && drag.it) { const o = JSON.parse(drag.orig), dx = p.x - drag.from.x, dy = p.y - drag.from.y; if (isStr(o)) drag.it[2] = o[2].map((v, i) => i % 2 ? inY(v + dy) : inX(v + dx)); else { drag.it[2] = inX(o[2] + dx); drag.it[3] = inY(o[3] + dy, o[0]); } }
+    if (drag && drag.pts) { const a = drag.pts, n = a.length, x = strX(p.x), y = strY(p.y); if (n < 158 && Math.hypot(x - a[n - 2], y - a[n - 1]) >= 6) a.push(x, y); }
+    if (drag && drag.rs) { const it = drag.it, s = show(it); it[4] = nearest((ground.has(it[0]) ? Math.abs(p.x - s[2]) : Math.hypot(p.x - s[2], p.y - s[3])) / drag.rs); showSize(); }
+    else if (drag && drag.it) { const o = show(JSON.parse(drag.orig)), dx = p.x - drag.from.x, dy = p.y - drag.from.y; if (isStr(o)) drag.it[2] = o[2].map((v, i) => i % 2 ? strY(v + dy) : strX(v + dx)); else if (dx || dy) { drag.it[2] = inX(o[2] + dx); drag.it[3] = inY(o[3] + dy); } }
     if (tool === 'hand' && !drag) cv.style.cursor = corner(p) ? 'nwse-resize' : hit(p) ? 'grab' : 'default';
 });
 function up(ev, cancel) {
@@ -160,11 +166,11 @@ cv.addEventListener('keydown', ev => {
     const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
     if (view === 'grove') { if (m) { ev.preventDefault(); gv.x += m[0] * 40; clampCam(); dirty = true; } return; }
     if (view === 'gift') { if (ev.key === 'Enter') openGift(); return; }
-    if (m) { ev.preventDefault(); keyCur = true; const n = ev.shiftKey ? 12 : 4; ptr = ptr || { x: 0, y: -90 }; ptr = { x: inX(ptr.x + m[0] * n), y: inY(ptr.y + m[1] * n) }; if (drag && drag.pts) drag.pts.push(ptr.x, ptr.y); }
+    if (m) { ev.preventDefault(); keyCur = true; const n = ev.shiftKey ? 12 : 4; ptr = ptr || { x: 0, y: -90 }; ptr = { x: inX(ptr.x + m[0] * n), y: inY(ptr.y + m[1] * n) }; if (drag && drag.pts) drag.pts.push(strX(ptr.x), strY(ptr.y)); }
     if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault(); if (!ptr) { ptr = { x: 0, y: -90 }; keyCur = true; return; }
         if (tool === 'hand') { sel = hit(ptr); dirty = true; ui(); } else if (tool === 'erase') { const it = hit(ptr); if (it) erase(it); }
-        else if (STR[tool]) { if (drag) up(ev); else if (!full()) drag = { pts: [ptr.x, ptr.y] }; } else place(ptr);
+        else if (STR[tool]) { if (drag) up(ev); else if (!full()) drag = { pts: [strX(ptr.x), strY(ptr.y)] }; } else place(ptr);
     }
 });
 addEventListener('keydown', ev => {
@@ -177,7 +183,7 @@ addEventListener('keydown', ev => {
 function paintCursor(t) {
     const X = W >> 1;
     const one = (it) => { if (isStr(it)) { const p = new A.Pix(A.TW, A.TH); for (const a of A.fitString(it[2], design)) A.drawString(p, it[0], it[1], a, A.BX, A.BY); nx.drawImage(p.done(), X - A.BX, baseY - A.BY); } else A.drawItem(nx, it, X, baseY); };
-    if (drag && drag.it) one(drag.it);
+    if (drag && drag.it) one(show(drag.it));
     if (drag && drag.pts && drag.pts.length > 3) one([tool, colorOf[tool], drag.pts]);
     if (sel && design.items.includes(sel)) {
         const b = boxOf(sel);
@@ -185,7 +191,7 @@ function paintCursor(t) {
         for (const [x, y, u, v] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { nx.fillRect(x, y, u * 6, v * 2); nx.fillRect(x, y, u * 2, v * 6); }
     }
     if (!ptr) return;
-    if (A.DEFCOL[tool] !== undefined && !STR[tool]) { nx.globalAlpha = .78; A.drawItem(nx, [tool, colorOf[tool], inX(ptr.x), inY(ptr.y, tool), szOf(tool)], X, baseY); nx.globalAlpha = 1; }
+    if (A.DEFCOL[tool] !== undefined && !STR[tool]) { nx.globalAlpha = .78; A.drawItem(nx, [tool, colorOf[tool], inX(ptr.x), inY(ptr.y), szOf(tool)], X, baseY); nx.globalAlpha = 1; }
     else if (keyCur || STR[tool] || tool === 'erase') { nx.fillStyle = tool === 'erase' ? '#ff6a5a' : '#fff'; const x = X + ptr.x, y = baseY + ptr.y; nx.fillRect(x - 5, y, 4, 1); nx.fillRect(x + 2, y, 4, 1); nx.fillRect(x, y - 5, 1, 4); nx.fillRect(x, y + 2, 1, 4); }
 }
 
@@ -216,7 +222,7 @@ cv.addEventListener('wheel', e => { if (view !== 'edit' || !sizeMode() || sizeMo
 let wheel = 0;
 function ui() {
     document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); $('undo').disabled = !undoStack.length;
-    $('hint').textContent = view !== 'edit' ? $('hint').textContent : tool === 'hand' ? (sel ? (isStr(sel) ? 'ลากเพื่อย้าย หรือแตะสีเพื่อเปลี่ยนสี' : 'ลากเพื่อย้าย ดึงมุมเพื่อย่อขยาย') : 'แตะของบนต้นเพื่อย้าย ย่อขยาย หรือเปลี่ยนสี') : tool === 'erase' ? 'แตะของที่อยากเอาออก' : STR[tool] ? 'ลากเส้นพาดไปบนต้นไม้' : 'แตะบนต้นไม้เพื่อวาง' + (A.KINDS.concat(A.GROUND).find(k => k[0] === tool) || [])[1];
+    $('hint').textContent = view !== 'edit' ? $('hint').textContent : tool === 'hand' ? (sel ? (isStr(sel) ? 'ลากเพื่อย้าย หรือแตะสีเพื่อเปลี่ยนสี' : 'ลากเพื่อย้าย ดึงมุมเพื่อย่อขยาย') : 'แตะของบนต้นเพื่อย้าย ย่อขยาย หรือเปลี่ยนสี') : tool === 'erase' ? 'แตะของที่อยากเอาออก' : STR[tool] ? 'ลากเส้นพาดไปบนต้นไม้' : 'แตะตรงไหนก็ได้เพื่อวาง' + (A.KINDS.concat(A.GROUND).find(k => k[0] === tool) || [])[1];
     if ($('tabs').children.length === 0) TABS.forEach(([k, n]) => { const b = el('button', { type: 'button', textContent: n, onclick: () => { tab = k; sel = null; const f = { hang: 'ball', str: 'lights', ground: 'gift' }[k]; $('cells').scrollTop = 0; setTool(f || 'hand'); } }); b.setAttribute('role', 'tab'); b.dataset.tab = k; $('tabs').append(b); });
     [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
     showSize();
@@ -277,7 +283,7 @@ function plantDlg(code, name) {
     const label = el('input', { maxLength: 24, required: true, value: store.get('xmas_name') }), err = P('', 'err'), ok = el('button', { className: 'big green', textContent: 'ปลูกเลย' });
     const where = el('select'); if (!code) { where.append(...(local ? [] : [el('option', { value: 'public', textContent: 'สวนกลาง (ทุกคนเห็น)' })]), ...myGroves.map(g => el('option', { value: g.code, textContent: g.name })), el('option', { value: '+', textContent: 'สร้างสวนกลุ่มใหม่' })); }
     const nm = el('input', { maxLength: 40, placeholder: 'เช่น บ้านเรา หรือ ม.5/2' }), nf = field('ชื่อสวนใหม่', nm); nf.hidden = true; where.onchange = () => { nf.hidden = where.value !== '+'; nm.required = !nf.hidden; }; if (!code) where.onchange();
-    openDlg(name ? 'ปลูกใน ' + name : 'ปลูกในสวน', ...(code ? [] : [field('สวน', where), nf]), field('ชื่อบนป้ายหน้าต้นไม้', label), P('แต่งต้นนี้เพิ่มเมื่อไร ต้นในสวนจะเปลี่ยนตาม', 'dim'), err, ok);
+    openDlg(name ? 'ปลูกใน ' + name : 'ปลูกในสวน', ...(code ? [] : [field('สวน', where), nf]), field('ชื่อบนป้ายหน้าต้นไม้', label), P('แต่งต้นนี้เพิ่มเมื่อไร ต้นในสวนจะเปลี่ยนตาม' + (design.items.some(A.far) ? ' ของที่ติดไว้ตามมุมฉากจะไม่ตามไปในสวน' : ''), 'dim'), err, ok);
     submit(ok, err, async () => {
         await flush(true); let c = code || where.value; if (c === '+') c = (await api('grove', { name: nm.value })).code;
         const r = await api('plant', { id: treeId, code: c, label: label.value }); store.set('xmas_name', label.value.trim()); dlg.close(); gv.fresh = r.id; await go('grove', c); if (local) toast('ปลูกแล้ว กด "ชวนเพื่อน" เพื่อส่งสวนที่มีต้นนี้ให้เพื่อน');
@@ -304,7 +310,7 @@ $('more').onclick = async () => {
     openDlg('ต้นไม้ของฉัน', trees.length ? grid : P('ยังไม่มีต้นที่บันทึกไว้'), P('ต้นไม้ผูกกับเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะแก้ต้นเดิมไม่ได้', 'dim'), el('div', { className: 'acts' }, el('button', { type: 'button', className: 'big plain', textContent: 'เก็บต้นนี้เป็นรูป', onclick: png }), el('button', { type: 'button', className: 'big green', textContent: 'เริ่มต้นใหม่', onclick: () => useTree(null) })));
 };
 function png() {
-    const w = 360, h = 320, k = [W, H, baseY, bg], z = 3; W = w; H = h; baseY = h - 42; bg = A.scene(curDesign().scene, w, h, baseY - 36);
+    const w = curDesign().items.some(A.far) ? 480 : 360, h = 320, k = [W, H, baseY, bg], z = 3; W = w; H = h; baseY = h - 42; bg = A.scene(curDesign().scene, w, h, baseY - 36);
     const c = el('canvas', { width: w, height: h }), x = c.getContext('2d'), sp = sprite; sprite = A.renderTree(curDesign()); paintScene(x, performance.now() / 1000); sprite = sp; [W, H, baseY, bg] = k;
     const o = el('canvas', { width: w * z, height: h * z }), ox = o.getContext('2d'); ox.imageSmoothingEnabled = false; ox.drawImage(c, 0, 0, w * z, h * z);
     o.toBlob(b => { const a = el('a', { href: URL.createObjectURL(b), download: 'christmas-tree.png' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });

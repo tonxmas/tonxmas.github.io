@@ -7,6 +7,7 @@ const XMAS_ITEMS = [
     'icicle', 'candle', 'cone', 'mitten', 'gift', 'tall', 'teddy', 'snowman', 'cat', 'train', 'lantern',
     'santa', 'deer', 'angel', 'bird', 'wreath', 'holly', 'globe', 'lolly', 'shroom', 'moon', 'letter', 'disco',
     'penguin', 'dog', 'elephant', 'nut', 'sled', 'tuktuk', 'cake', 'cocoa', 'poin',
+    'stripesock', 'giftsock', 'socks',
 ];
 const XMAS_STRINGS = ['lights', 'beads', 'tinsel'];
 const XMAS_MAX_ITEMS = 160;
@@ -104,7 +105,7 @@ function xmas_design($d): ?string
             return null;
         }
         if (in_array($it[0], XMAS_ITEMS, true)) {
-            $out['items'][] = [$it[0], $int($it[1] ?? 0, 0, 6), $int($it[2] ?? 0, -118, 118), $int($it[3] ?? 0, -246, 38), $int($it[4] ?? 1, 0, 6, 1)];
+            $out['items'][] = [$it[0], $int($it[1] ?? 0, 0, 6), $int($it[2] ?? 0, -500, 500), $int($it[3] ?? 0, -500, 200), $int($it[4] ?? 1, 0, 6, 1)];
         } elseif (in_array($it[0], XMAS_STRINGS, true) && is_array($it[2] ?? null)) {
             $pts = array_slice(array_values($it[2]), 0, 160);
             $clean = [];

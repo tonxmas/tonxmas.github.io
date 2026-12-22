@@ -6,19 +6,20 @@ window.XmasLocal = (function () {
 const KINDS = ['lights', 'beads', 'tinsel', 'ball', 'stripe', 'tiny', 'drop', 'bell', 'cane', 'star', 'heart', 'flake', 'bow', 'ginger', 'sock',
     'icicle', 'candle', 'cone', 'mitten', 'gift', 'tall', 'teddy', 'snowman', 'cat', 'train', 'lantern',
     'santa', 'deer', 'angel', 'bird', 'wreath', 'holly', 'globe', 'lolly', 'shroom', 'moon', 'letter', 'disco',
-    'penguin', 'dog', 'elephant', 'nut', 'sled', 'tuktuk', 'cake', 'cocoa', 'poin'];
+    'penguin', 'dog', 'elephant', 'nut', 'sled', 'tuktuk', 'cake', 'cocoa', 'poin', 'stripesock', 'giftsock', 'socks'];
 const MAX_ITEMS = 160, MAX_TREES = 20, MAX_PLANTS = 60, MAX_MINE = 5;
 const BAD = 'เปิดลิงก์นี้ไม่ได้ ลิงก์อาจถูกตัดระหว่างส่ง ลองขอลิงก์จากผู้ส่งอีกครั้ง';
 
 /* ---------- ตรวจและจำกัดค่า ---------- */
 const int = (v, lo, hi, def = 0) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : def;
-const X = v => int(v, -118, 118), Y = v => int(v, -246, 38);
+const X = v => int(v, -118, 118), Y = v => int(v, -246, 38);           // สายพาด
+const FX = v => int(v, -500, 500), FY = v => int(v, -500, 200);          // ของชิ้น วางได้ทั่วฉาก
 const text = (v, max, lines) => [...String(v || '').replace(lines ? /[\x00-\x09\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g : /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '').trim()].slice(0, max).join('');
 function clean(d) {
     d = d || {}; const items = [];
     for (const it of (d.items || []).slice(0, MAX_ITEMS)) {
         const k = KINDS.indexOf(it[0]); if (k < 0) continue;
-        if (k > 2) { items.push([it[0], int(it[1], 0, 6), X(it[2]), Y(it[3]), int(it[4], 0, 6, 1)]); continue; }
+        if (k > 2) { items.push([it[0], int(it[1], 0, 6), FX(it[2]), FY(it[3]), int(it[4], 0, 6, 1)]); continue; }
         const p = (it[2] || []).slice(0, 160).map((v, i) => i % 2 ? Y(v) : X(v)); if (p.length % 2) p.pop(); if (p.length >= 4) items.push([it[0], int(it[1], 0, 6), p]);
     }
     return { v: 1, shape: int(d.shape, 0, 2), color: int(d.color, 0, 3), snow: int(d.snow, 0, 3), scene: int(d.scene, 0, 2), top: int(d.top, 0, 5), topColor: int(d.topColor, 0, 6, 1), topSize: int(d.topSize, 0, 4, 1), items };
@@ -36,7 +37,7 @@ class Out {
         [[d.shape, 2], [d.color, 2], [d.snow, 2], [d.scene, 2], [d.top, 3], [d.topColor, 3], [d.topSize, 3], [d.items.length, 8]].forEach(a => this.put(...a));
         for (const it of d.items) {
             const k = KINDS.indexOf(it[0]); this.put(k, 8); this.put(it[1], 3);
-            if (k > 2) { this.put(it[2] + 128, 8); this.put(it[3] + 256, 9); this.put(it[4], 3); continue; }
+            if (k > 2) { this.put(it[2] + 512, 10); this.put(it[3] + 512, 10); this.put(it[4], 3); continue; }
             const p = it[2], step = p.slice(2).map((v, i) => v - p[i]), w = Math.max(...step.map(v => Math.abs(v))).toString(2).length + 1;
             this.put(p.length / 2, 7); this.put(p[0] + 128, 8); this.put(p[1] + 256, 9); this.put(w, 4); step.forEach(v => this.put(v + 2 ** (w - 1), w));
         }
@@ -50,24 +51,25 @@ class In {
     }
     get(bits) { let v = 0; while (bits--) { if (this.n >= this.b.length * 8) throw new Error(BAD); v = v * 2 + (this.b[this.n >> 3] >> 7 - this.n % 8 & 1); this.n++; } return v; }
     text() { let s = '', n = this.get(11); while (n-- > 0) { const c = this.get(8); if (c < 128) s += String.fromCharCode(c); else if (c < 255) s += String.fromCharCode(c - 128 + 0xe00); else { n -= 3; s += String.fromCodePoint(Math.min(0x10ffff, this.get(24))); } } return s; }
-    design() {
+    design(wide) {
         const g = n => this.get(n), d = { shape: g(2), color: g(2), snow: g(2), scene: g(2), top: g(3), topColor: g(3), topSize: g(3), items: [] };
         for (let n = g(8); n > 0; n--) {
-            const k = g(8), c = g(3); if (k > 2) { d.items.push([KINDS[k], c, g(8) - 128, g(9) - 256, g(3)]); continue; }
+            const k = g(8), c = g(3); if (k > 2) { d.items.push([KINDS[k], c, wide ? g(10) - 512 : g(8) - 128, wide ? g(10) - 512 : g(9) - 256, g(3)]); continue; }
             const len = g(7), p = [g(8) - 128, g(9) - 256], w = g(4); while (p.length < len * 2) p.push(p[p.length - 2] + g(w) - 2 ** (w - 1)); d.items.push([KINDS[k], c, p]);
         }
         return clean(d);
     }
 }
 function sum(b) { let a = 1, c = 0; for (const v of b) { a = (a + v) % 251; c = (c + a) % 251; } return a * 256 + c; }
-const GIFT = 1, GROVE = 2;
+/* 1, 2 = ลิงก์รุ่นแรก (พิกัดแคบ) ยังเปิดได้ */
+const GIFT = 3, GROVE = 4;
 function packGift(to, from, message, design) { const o = new Out(); o.put(GIFT, 8); o.text(to); o.text(from); o.text(message); o.design(design); return o.done(); }
-function openGift(s) { const i = new In(s); if (i.get(8) !== GIFT) throw new Error(BAD); return { to: text(i.text(), 40), from: text(i.text(), 40), message: text(i.text(), 400, true), design: i.design() }; }
+function openGift(s) { const i = new In(s), v = i.get(8); if (v !== GIFT && v !== 1) throw new Error(BAD); return { to: text(i.text(), 40), from: text(i.text(), 40), message: text(i.text(), 400, true), design: i.design(v === GIFT) }; }
 function packGrove(g) { const o = new Out(); o.put(GROVE, 8); o.text(g.code); o.text(g.name); o.put(g.plants.length, 8); for (const p of g.plants) { o.put(p.id, 31); o.put(p.at, 32); o.put(p.rev, 32); o.text(p.label); o.design(p.design); } return o.done(); }
 function openGrove(s) {
-    const i = new In(s); if (i.get(8) !== GROVE) throw new Error(BAD);
+    const i = new In(s), v = i.get(8); if (v !== GROVE && v !== 2) throw new Error(BAD);
     const g = { code: text(i.text(), 20), name: text(i.text(), 40), plants: [] };
-    for (let n = i.get(8); n > 0; n--) g.plants.push({ id: i.get(31), at: i.get(32), rev: i.get(32), label: text(i.text(), 24), design: i.design() });
+    for (let n = i.get(8); n > 0; n--) g.plants.push({ id: i.get(31), at: i.get(32), rev: i.get(32), label: text(i.text(), 24), design: i.design(v === GROVE) });
     return g;
 }
 
