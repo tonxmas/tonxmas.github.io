@@ -13,15 +13,15 @@
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&family=Mitr:wght@400;500&family=Mali:wght@400;600&family=Sriracha&family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div id="app" data-view="load">
   <header class="top">
-    <h1><a href="./" data-go="edit">แต่งต้นคริสต์มาส</a></h1>
+    <h1><a href="./" data-go="home">แต่งต้นคริสต์มาส</a></h1>
     <nav aria-label="หน้า">
-      <a href="./" data-go="edit">ต้นของฉัน</a>
+      <a href="#edit" data-go="edit">ต้นของฉัน</a>
       <a href="?grove=public" data-go="grove" class="online">สวนกลาง</a>
       <button type="button" id="btnGroves">สวนกลุ่ม</button>
     </nav>
@@ -32,6 +32,16 @@
     <p id="hint" class="hint"></p>
     <p id="saved" class="saved" role="status"></p>
   </main>
+
+  <section class="home" id="homeBox" aria-label="ยินดีต้อนรับ">
+    <h2>มาแต่งต้นคริสต์มาสกัน</h2>
+    <p>แต่งเอง ปลูกรวมกับเพื่อน หรือส่งเป็นของขวัญ</p>
+    <div class="acts">
+      <a class="big red" href="#edit" data-go="new">สร้างต้นของฉัน</a>
+      <a class="big plain" href="#edit" data-go="edit" id="homeOld" hidden>แต่งต้นเดิมต่อ</a>
+      <a class="big green" href="#grove=demo" data-go="grove" data-code="demo">ดูสวนต้นคริสต์มาส</a>
+    </div>
+  </section>
 
   <section class="box" id="editBox" aria-label="กล่องของตกแต่ง">
     <div class="tools" role="group" aria-label="เครื่องมือ">
@@ -59,6 +69,7 @@
       <button type="button" class="x" id="closeCard" aria-label="พับการ์ดเก็บ">×</button>
       <span class="seal" id="seal" aria-hidden="true"></span>
       <h2 id="gTo2"></h2>
+      <img class="photo" id="gPic" alt="รูปที่แนบมากับการ์ด" hidden>
       <p class="msg" id="gMsg"></p>
       <p class="from" id="gFrom"></p>
       <div class="acts"><a class="big green" href="./" data-go="new">แต่งต้นของฉันบ้าง</a><button type="button" class="big plain" id="giftPng">เก็บเป็นรูป</button></div>

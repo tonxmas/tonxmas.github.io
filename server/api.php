@@ -74,7 +74,10 @@ try {
             if (!$g) {
                 fail('ไม่พบของขวัญชิ้นนี้ ลองขอลิงก์จากผู้ส่งอีกครั้ง', 404);
             }
-            out(['to' => $g['to_name'], 'from' => $g['from_name'], 'message' => $g['message'], 'design' => json_decode($g['design'], true)]);
+            $design = json_decode($g['design'], true);
+            $card = $design['card'] ?? [];
+            unset($design['card']);
+            out(['to' => $g['to_name'], 'from' => $g['from_name'], 'message' => $g['message'], 'font' => $card['font'] ?? 0, 'pic' => $card['pic'] ?? '', 'design' => $design]);
         }
         fail('ไม่รู้จักคำสั่ง', 404);
     }
@@ -162,9 +165,11 @@ try {
             fail('ตอนนี้มีคนส่งของขวัญเยอะมาก รอสักครู่แล้วลองใหม่', 429);
         }
         $code = xmas_code();
+        $design = json_decode($t['design'], true);
+        $design['card'] = ['font' => max(0, min(15, (int)(is_numeric($in['font'] ?? null) ? $in['font'] : 0))), 'pic' => xmas_pic($in['pic'] ?? '')];
         db_insert('xmas_gifts', [
             'code' => $code, 'owner' => $me, 'to_name' => $to, 'from_name' => $from,
-            'message' => xmas_text($in['message'] ?? '', 400, true), 'design' => $t['design'], 'ip' => client_ip(), 'created_at' => now(),
+            'message' => xmas_text($in['message'] ?? '', 400, true), 'design' => json_encode($design, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'ip' => client_ip(), 'created_at' => now(),
         ]);
         out(['code' => $code]);
     }

@@ -41,6 +41,17 @@ function xmas_tables(): void
         ip VARCHAR(45) NOT NULL DEFAULT '', created_at DATETIME NOT NULL)$END");
 }
 
+/** รูปในการ์ด: รับเฉพาะ WebP และ JPEG ขนาดเล็ก โดยดูจากไบต์จริง */
+function xmas_pic(mixed $s): string
+{
+    if (!is_string($s) || strlen($s) > 9000 || !preg_match('~^data:image/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$~D', $s, $m)) {
+        return '';
+    }
+    $b = base64_decode($m[2], true);
+    $ok = $b !== false && ($m[1] === 'jpeg' ? str_starts_with($b, "\xFF\xD8\xFF") : str_starts_with($b, 'RIFF') && substr($b, 8, 4) === 'WEBP');
+    return $ok ? $s : '';
+}
+
 /** เจ้าของต้นไม้ = คุกกี้สุ่มในเบราว์เซอร์ เก็บในฐานข้อมูลเฉพาะค่าแฮช */
 function xmas_owner(): string
 {

@@ -62,9 +62,14 @@ class In {
 }
 function sum(b) { let a = 1, c = 0; for (const v of b) { a = (a + v) % 251; c = (c + a) % 251; } return a * 256 + c; }
 /* 1, 2 = ลิงก์รุ่นแรก (พิกัดแคบ) ยังเปิดได้ */
-const GIFT = 3, GROVE = 4;
-function packGift(to, from, message, design) { const o = new Out(); o.put(GIFT, 8); o.text(to); o.text(from); o.text(message); o.design(design); return o.done(); }
-function openGift(s) { const i = new In(s), v = i.get(8); if (v !== GIFT && v !== 1) throw new Error(BAD); return { to: text(i.text(), 40), from: text(i.text(), 40), message: text(i.text(), 400, true), design: i.design(v === GIFT) }; }
+const GROVE = 4, GIFT = 5;   // 3 = ของขวัญก่อนมีฟอนต์และรูป
+const PIC_MAX = 6000;
+/* รูปในการ์ด: รับเฉพาะ WebP และ JPEG โดยดูจากไบต์จริง */
+const picType = a => a[0] === 255 && a[1] === 216 && a[2] === 255 ? 'jpeg' : String.fromCharCode(...a.slice(0, 4)) === 'RIFF' && String.fromCharCode(...a.slice(8, 12)) === 'WEBP' ? 'webp' : '';
+function picBytes(s) { const m = /^data:image\/(?:webp|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(s || ''); if (!m) return []; const a = [...atob(m[1])].map(c => c.charCodeAt(0)); return a.length <= PIC_MAX && picType(a) ? a : []; }
+const picUrl = a => picType(a) ? `data:image/${picType(a)};base64,` + btoa(a.map(c => String.fromCharCode(c)).join('')) : '';
+function packGift(to, from, message, design, font, pic) { const o = new Out(); o.put(GIFT, 8); o.text(to); o.text(from); o.text(message); o.put(int(font, 0, 15), 4); const a = picBytes(pic); o.put(a.length, 13); a.forEach(c => o.put(c, 8)); o.design(design); return o.done(); }
+function openGift(s) { const i = new In(s), v = i.get(8); if (![1, 3, GIFT].includes(v)) throw new Error(BAD); const g = { to: text(i.text(), 40), from: text(i.text(), 40), message: text(i.text(), 400, true), font: 0, pic: '' }; if (v === GIFT) { g.font = i.get(4); g.pic = picUrl(Array.from({ length: i.get(13) }, () => i.get(8))); } g.design = i.design(v !== 1); return g; }
 function packGrove(g) { const o = new Out(); o.put(GROVE, 8); o.text(g.code); o.text(g.name); o.put(g.plants.length, 8); for (const p of g.plants) { o.put(p.id, 31); o.put(p.at, 32); o.put(p.rev, 32); o.text(p.label); o.design(p.design); } return o.done(); }
 function openGrove(s) {
     const i = new In(s), v = i.get(8); if (v !== GROVE && v !== 2) throw new Error(BAD);
@@ -114,7 +119,7 @@ const run = {
         p.label = label; p.rev = now(); p.design = t.design; keep(db); return { id: p.id };
     },
     unplant({ id }) { const db = load(); for (const g of db.groves) if (g.plants.some(p => p.id === id)) { g.gone.push(id); g.plants = g.plants.filter(p => p.id !== id); } keep(db); return { ok: true }; },
-    newGift({ id, to, from, message }) { const t = treeOf(load(), id); to = text(to, 40); from = text(from, 40); if (!to || !from) throw new Error('ใส่ชื่อผู้รับและชื่อผู้ส่งก่อน'); return { code: packGift(to, from, text(message, 400, true), t.design) }; },
+    newGift({ id, to, from, message, font, pic }) { const t = treeOf(load(), id); to = text(to, 40); from = text(from, 40); if (!to || !from) throw new Error('ใส่ชื่อผู้รับและชื่อผู้ส่งก่อน'); return { code: packGift(to, from, text(message, 400, true), t.design, font, pic) }; },
     gift: openGift,
 };
 return (a, body, code) => body ? run[{ grove: 'newGrove', gift: 'newGift' }[a] || a](body) : run[a](code);

@@ -50,12 +50,12 @@ let toastTimer; function toast(t) { $('toast').textContent = t; $('toast').hidde
 function resize() {
     const r = $('stage').getBoundingClientRect(); if (!r.width || !r.height) return;
     dpr = Math.max(1, devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    if (view === 'grove') S = Math.max(1, Math.round(gv.zoom * dpr)); else {
+    if (view === 'grove') S = Math.max(1, Math.round(gv.zoom * dpr)); else if (view === 'home') S = Math.max(1, Math.floor(Math.min(cv.width / 230, cv.height / (cv.height > cv.width ? 480 : 380)))); else {
         const top = view === 'gift' ? (innerWidth <= 1080 ? 60 : 130) : innerWidth <= 860 ? 44 : 30;
         S = Math.max(1, Math.floor(Math.min(cv.width / 214, (cv.height - top * dpr) / viewH(curDesign()))));
     }
     W = Math.ceil(cv.width / S); H = Math.ceil(cv.height / S); nat.width = W; nat.height = H; nx.imageSmoothingEnabled = false;
-    if (view === 'grove') { bgKey = ''; layoutGrove(); } else { baseY = H - 40 - Math.max(0, Math.round((H - 300) * .3));
+    if (view === 'grove') { bgKey = ''; layoutGrove(); } else if (view === 'home') { bgKey = ''; layoutHome(); } else { baseY = H - 40 - Math.max(0, Math.round((H - 300) * .3));
         // หน้าของขวัญ: จอแคบยกต้นขึ้นไปใต้เมนูให้การ์ดอยู่ข้างล่าง จอกว้างเว้นที่ให้ปุ่มเปิดกล่อง
         if (view === 'gift') baseY = Math.min(baseY, innerWidth <= 1080 ? Math.max(viewH(curDesign()) - 44 + Math.ceil(56 * dpr / S), Math.round(H * .46)) : H - Math.ceil(195 * dpr / S)); const key = [curDesign().scene, W, H, baseY].join(); if (key !== bgKey) { bgKey = key; bg = A.scene(curDesign().scene, W, H, baseY - 36); makeFlakes(W * H / 1500); } }
     dirty = true;
@@ -73,6 +73,7 @@ function frame(ms) {
     if (!W || (!dirty && ms - last < (still.matches ? 1000 : 70))) return;
     const t = still.matches ? 1 : ms / 1000, dt = Math.min(.2, (ms - last) / 1000); last = ms;
     if (view === 'grove') { drawGrove(t, dt); dirty = false; return; }
+    if (view === 'home') { drawHome(t); dirty = false; return; }
     if (view === 'load' || !bg) return;
     if (dirty || !sprite) { const d = curDesign(); sprite = A.renderTree(drag && drag.it ? { ...d, items: d.items.filter(i => i !== drag.it) } : d); dirty = false; }
     paintScene(nx, t);
@@ -98,6 +99,32 @@ function paintScene(x, t) {
         x.drawImage(b.body, X, Y); x.globalAlpha = k.lidA; if (k.lidA > 0) x.drawImage(b.lid, X - 10 + k.lidX, Y - 44 - k.lidY); x.globalAlpha = 1;
     }
     if (g && g.bits) for (const b of g.bits) { const q = t - g.t0 - .35; if (q < 0 || q > 3.4) continue; x.fillStyle = b.c; x.fillRect((W / 2 + b.vx * q) | 0, (baseY - 60 + b.vy * q + 62 * q * q) | 0, b.s, b.s); }
+}
+
+/* ================= หน้าต้อนรับ ================= */
+const DEMO = [
+    { v: 1, shape: 0, color: 0, snow: 1, scene: 0, top: 0, topColor: 1, topSize: 2, items: [['lights', 0, [-34, -128, -14, -118, 10, -118, 36, -130]], ['lights', 0, [-58, -82, -26, -68, 20, -68, 58, -82]], ['lights', 0, [-82, -40, -34, -24, 30, -24, 82, -40]], ['ball', 0, -20, -98, 2], ['ball', 1, 22, -92, 2], ['heart', 5, 0, -140, 1], ['ginger', 0, -38, -52, 2], ['sock', 0, 40, -48, 2], ['ball', 3, 0, -48, 2], ['bell', 1, 4, -88, 1], ['cane', 0, -60, -22, 2], ['ball', 4, 62, -20, 2]] },
+    { v: 1, shape: 2, color: 3, snow: 2, scene: 0, top: 4, topColor: 0, topSize: 1, items: [['beads', 1, [-40, -98, -14, -84, 16, -84, 42, -98]], ['beads', 1, [-72, -54, -28, -38, 28, -38, 72, -54]], ['bow', 0, 0, -112, 2], ['ball', 6, -26, -66, 2], ['ball', 0, 28, -62, 2], ['star', 1, 0, -56, 2], ['lolly', 5, -52, -30, 2], ['ball', 4, 54, -28, 2], ['angel', 6, 2, -20, 2]] }];
+const hm = { trees: [], pets: [], hz: 0 };
+function layoutHome() {
+    const slim = hm.slim = W < H; hm.hz = Math.round(H * (slim ? .74 : .68)); bg = A.scene(3, W, H, hm.hz); makeFlakes(W * H / 4000);
+    const mine = design.items.filter(i => Array.isArray(i[2]) || Math.abs(i[2]) < 95), own = mine.length ? { ...design, items: mine } : DEMO[0], tree = (d, x, y) => ({ art: A.renderTree(d), x, y });
+    hm.trees = slim ? [tree(own, W >> 1, H - 26)] : [tree(own, Math.round(W * .17), H - 34), tree(DEMO[1], Math.round(W * .83), H - 30)];
+    hm.pets = slim ? [] : [['snowman', 0, W >> 1, H - 34, 4]];
+}
+const SKY = 17, away = () => W + A.SLEIGH_W + 60;
+const sleighAt = t => { const u = still.matches ? .55 : (t / SKY + .42) % 1; return [Math.round(u * away() - A.SLEIGH_W), Math.round(H * (hm.slim ? .085 : .07) + Math.sin(u * 7) * H * .022)]; };
+function drawHome(t) {
+    if (!bg) return; const now = still.matches ? 0 : t - (hm.t0 = hm.t0 || t);
+    nx.drawImage(bg.c, 0, 0);
+    for (let i = 0; i < 3; i++) { const w = W + 140; nx.globalAlpha = .92; nx.drawImage(A.cloud(i), Math.round(((i * .23 + .06) * w + now * (2 + i % 3)) % w) - 125, Math.round(H * [.2, .04, .34, .13, .42][i])); } nx.globalAlpha = 1;
+    // ละอองดาวตามหลังเลื่อน
+    const [sx, sy] = sleighAt(now), rs = A.rng(4), cs = ['#fff6be', '#ffffff', '#fbd860', '#ffaec6'];
+    for (let i = 0; i < 40; i++) { const a = rs(), b = rs(), k = rs(), life = (a + now * .55) % 1, s = life < .3 ? 2 : 1, x = sx + 6 - life * 110, y = sy + 48 + (b - .5) * 26 * (.3 + life) + life * 12; if (life > .9 || Math.sin(now * 9 + i) < -.5) continue; nx.fillStyle = cs[k * 4 | 0]; nx.fillRect(x | 0, y | 0, s, s); if (s > 1 && i % 3 === 0) { nx.fillRect((x | 0) - 2, y | 0, 6, 1); nx.fillRect(x | 0, (y | 0) - 2, 1, 6); } }
+    A.drawSleigh(nx, sx, sy, now);
+    for (const h of hm.trees) { A.treeShadow(nx, h.x, h.y + 4, 84); nx.drawImage(h.art.c, h.x - A.BX, h.y - A.BY); A.drawLights(nx, h.art.lights, h.x - A.BX, h.y - A.BY, t); }
+    hm.pets.forEach((p, i) => { const hop = still.matches || p[0] === 'gift' || p[0] === 'snowman' ? 0 : Math.round(Math.max(0, Math.sin(now * 3.4 + i * 1.7)) * 4); A.treeShadow(nx, p[2], p[3] + 12, Math.round(13 * A.SIZES[p[4]])); A.drawItem(nx, [p[0], p[1], 0, -hop, p[4]], p[2], p[3]); });
+    snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
 }
 
 /* ================= แต่งต้น ================= */
@@ -165,7 +192,7 @@ cv.addEventListener('pointerleave', () => { if (!drag && !keyCur) ptr = null; })
 cv.addEventListener('keydown', ev => {
     const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
     if (view === 'grove') { if (m) { ev.preventDefault(); gv.x += m[0] * 40; clampCam(); dirty = true; } return; }
-    if (view === 'gift') { if (ev.key === 'Enter') openGift(); return; }
+    if (view === 'gift') { if (ev.key === 'Enter') openGift(); return; } if (view !== 'edit') return;
     if (m) { ev.preventDefault(); keyCur = true; const n = ev.shiftKey ? 12 : 4; ptr = ptr || { x: 0, y: -90 }; ptr = { x: inX(ptr.x + m[0] * n), y: inY(ptr.y + m[1] * n) }; if (drag && drag.pts) drag.pts.push(strX(ptr.x), strY(ptr.y)); }
     if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault(); if (!ptr) { ptr = { x: 0, y: -90 }; keyCur = true; return; }
@@ -273,16 +300,38 @@ function shareRow(url, text) {
 }
 $('btnGift').onclick = () => {
     const to = el('input', { maxLength: 40, required: true, autocomplete: 'off' }), from = el('input', { maxLength: 40, required: true, value: store.get('xmas_name') }), msg = el('textarea', { maxLength: 400 }), err = P('', 'err'), ok = el('button', { className: 'big red', textContent: 'ห่อของขวัญ' });
-    openDlg('ส่งต้นนี้ให้คนพิเศษ', field('ถึง', to), field('ข้อความในการ์ด (ไม่ใส่ก็ได้)', msg), field('จาก', from), P('ผู้รับจะได้ต้นไม้แบบที่เห็นตอนนี้ แก้ต้นทีหลังไม่กระทบของขวัญที่ส่งไปแล้ว', 'dim'), err, ok);
+    let font = 0, pic = '', job = 0;
+    const fonts = el('div', { className: 'fonts' }, ...FONTS.map(([n], i) => { const b = el('button', { type: 'button', textContent: n, onclick: () => { font = i; paint(); } }); b.style.fontFamily = cardFont(i); return b; })), paint = () => { [...fonts.children].forEach((b, i) => b.setAttribute('aria-pressed', i === font)); msg.style.fontFamily = cardFont(font); };
+    fonts.setAttribute('role', 'group'); fonts.setAttribute('aria-label', 'ฟอนต์ในการ์ด'); paint();
+    const file = el('input', { type: 'file', accept: 'image/*', hidden: true }), view1 = el('img', { alt: 'รูปที่จะแนบ', hidden: true }), add = el('button', { type: 'button', className: 'big plain', textContent: 'แนบรูป', onclick: () => file.click() }), drop = el('button', { type: 'button', className: 'big plain', textContent: 'เอารูปออก', hidden: true, onclick: () => { job++; pic = ''; show1(); } });
+    const show1 = () => { view1.hidden = drop.hidden = !pic; if (pic) view1.src = pic; add.textContent = pic ? 'เปลี่ยนรูป' : 'แนบรูป'; };
+    file.onchange = async () => { const f = file.files[0], j = ++job; file.value = ''; if (!f) return; err.textContent = ''; ok.disabled = true; try { const s = await shrink(f); if (j === job) { pic = s; show1(); } } catch (e) { if (j === job) err.textContent = e.message; } ok.disabled = false; };
+    openDlg('ส่งต้นนี้ให้คนพิเศษ', field('ถึง', to), field('ข้อความในการ์ด (ไม่ใส่ก็ได้)', msg), fonts, el('div', { className: 'pic' }, view1, add, drop, file), P('รูปจะถูกย่อให้เล็กเพื่อไปกับลิงก์ ภาพจึงไม่คมเท่าต้นฉบับ', 'dim'), field('จาก', from), P('ผู้รับจะได้ต้นไม้แบบที่เห็นตอนนี้ แก้ต้นทีหลังไม่กระทบของขวัญที่ส่งไปแล้ว', 'dim'), err, ok);
     submit(ok, err, async () => {
-        await flush(true); const r = await api('gift', { id: treeId, to: to.value, from: from.value, message: msg.value }); store.set('xmas_name', from.value.trim());
-        const u = link(urlOf('gift', r.code)); openDlg('ห่อเสร็จแล้ว', P(`ส่งลิงก์นี้ให้${to.value.trim()} เปิดแล้วจะเจอกล่องของขวัญรอให้แกะ`), ...shareRow(u, 'มีของขวัญส่งถึง' + to.value.trim()), el('div', { className: 'links' }, el('a', { href: u, target: '_blank', textContent: 'ลองเปิดดูแบบที่ผู้รับเห็น' })), P('ข้อความเห็นได้เฉพาะคนที่มีลิงก์ เก็บลิงก์ไว้ด้วย เพราะหน้านี้จะไม่แสดงซ้ำ', 'dim'));
+        await flush(true); const r = await api('gift', { id: treeId, to: to.value, from: from.value, message: msg.value, font, pic }); store.set('xmas_name', from.value.trim());
+        const u = link(urlOf('gift', r.code)); openDlg('ห่อเสร็จแล้ว', P(`ส่งลิงก์นี้ให้${to.value.trim()} เปิดแล้วจะเจอกล่องของขวัญรอให้แกะ`), ...shareRow(u, 'มีของขวัญส่งถึง' + to.value.trim()), el('div', { className: 'links' }, el('a', { href: u, target: '_blank', textContent: 'ลองเปิดดูแบบที่ผู้รับเห็น' })), P('ข้อความและรูปเห็นได้เฉพาะคนที่มีลิงก์ เก็บลิงก์ไว้ด้วย เพราะหน้านี้จะไม่แสดงซ้ำ', 'dim'));
     });
 };
+/* ย่อรูปให้เล็กพอจะอยู่ในลิงก์ (วาดใหม่ทั้งรูป ข้อมูลแฝงอย่างพิกัดที่ถ่ายจึงไม่ติดไปด้วย) */
+const PIC_MAX = 3000;
+async function shrink(file) {
+    const u = URL.createObjectURL(file), im = new Image(); im.src = u;
+    try { await im.decode(); } catch { throw new Error('เปิดรูปนี้ไม่ได้ ลองใช้รูป JPG หรือ PNG'); } finally { URL.revokeObjectURL(u); }
+    for (const side of [260, 220, 180, 150, 120, 90, 64]) for (const q of [.6, .45, .32]) {
+        const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = el('canvas', { width: Math.max(1, Math.round(im.naturalWidth * k)), height: Math.max(1, Math.round(im.naturalHeight * k)) }), x = c.getContext('2d');
+        x.fillStyle = '#fffaf0'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+        let s = c.toDataURL('image/webp', q); if (!s.startsWith('data:image/webp')) s = c.toDataURL('image/jpeg', q);   // Safari สร้าง WebP ไม่ได้
+        if ((s.length - s.indexOf(',') - 1) * .75 <= PIC_MAX) return s;
+    }
+    throw new Error('ย่อรูปนี้ให้เล็กพอไม่ได้ ลองรูปอื่น');
+}
+/* ลำดับนี้อยู่ในลิงก์ที่ส่งไปแล้ว: เพิ่มต่อท้ายได้ (ไม่เกิน 16) ห้ามสลับ */
+const FONTS = [['ทันสมัย', 'Prompt'], ['กลมมน', 'Mitr'], ['น่ารัก', 'Mali'], ['ลายมือ', 'Sriracha'], ['อ่อนช้อย', 'Charm'], ['คลาสสิก', 'Noto Serif Thai']];
+const cardFont = i => `'${(FONTS[i] || FONTS[0])[1]}', system-ui, sans-serif`;
 function plantDlg(code, name) {
     const label = el('input', { maxLength: 24, required: true, value: store.get('xmas_name') }), err = P('', 'err'), ok = el('button', { className: 'big green', textContent: 'ปลูกเลย' });
     const where = el('select'); if (!code) { where.append(...(local ? [] : [el('option', { value: 'public', textContent: 'สวนกลาง (ทุกคนเห็น)' })]), ...myGroves.map(g => el('option', { value: g.code, textContent: g.name })), el('option', { value: '+', textContent: 'สร้างสวนกลุ่มใหม่' })); }
-    const nm = el('input', { maxLength: 40, placeholder: 'เช่น บ้านเรา หรือ ม.5/2' }), nf = field('ชื่อสวนใหม่', nm); nf.hidden = true; where.onchange = () => { nf.hidden = where.value !== '+'; nm.required = !nf.hidden; }; if (!code) where.onchange();
+    const nm = el('input', { maxLength: 40, placeholder: 'เช่น แก๊งเพื่อนซี้ หรือ บ้านแสนสุข' }), nf = field('ชื่อสวนใหม่', nm); nf.hidden = true; where.onchange = () => { nf.hidden = where.value !== '+'; nm.required = !nf.hidden; }; if (!code) where.onchange();
     openDlg(name ? 'ปลูกใน ' + name : 'ปลูกในสวน', ...(code ? [] : [field('สวน', where), nf]), field('ชื่อบนป้ายหน้าต้นไม้', label), P('แต่งต้นนี้เพิ่มเมื่อไร ต้นในสวนจะเปลี่ยนตาม' + (design.items.some(A.far) ? ' ของที่ติดไว้ตามมุมฉากจะไม่ตามไปในสวน' : ''), 'dim'), err, ok);
     submit(ok, err, async () => {
         await flush(true); let c = code || where.value; if (c === '+') c = (await api('grove', { name: nm.value })).code;
@@ -290,13 +339,13 @@ function plantDlg(code, name) {
     });
 }
 $('btnPlant').onclick = () => refreshMe().then(() => plantDlg());
-$('gvPlant').onclick = () => { if (!design.items.length) { toast('แต่งต้นไม้ก่อน แล้วค่อยกลับมาปลูก'); go('edit'); return; } plantDlg(gv.data.code, gv.data.name); };
+$('gvPlant').onclick = () => { if (!design.items.length) { toast('แต่งต้นไม้ก่อน แล้วค่อยกลับมาปลูก'); go('edit'); return; } if (gv.data.code === 'demo') refreshMe().then(() => plantDlg()); else plantDlg(gv.data.code, gv.data.name); };
 $('gvShare').onclick = () => openDlg('ชวนเพื่อนมาปลูกด้วยกัน', P(local ? 'ลิงก์นี้มีทุกต้นที่อยู่ในสวนตอนนี้ เพื่อนปลูกเพิ่มแล้วให้ส่งลิงก์ใหม่กลับมา พอเปิด ต้นของทุกคนจะมารวมกันเอง' : 'ใครมีลิงก์นี้ก็เข้ามาดูและปลูกต้นของตัวเองได้'), ...shareRow(link(urlOf('grove', gv.data.pack || gv.data.code)), 'มาปลูกต้นคริสต์มาสด้วยกันที่ ' + gv.data.name));
 async function refreshMe() { try { const d = await api('me'); trees = d.trees; myGroves = d.groves; const t = trees.find(t => t.id === treeId); if (t && !unsaved) t.design = design; } catch (e) { toast(e.message); } }
 $('btnGroves').onclick = async () => {
-    await refreshMe(); const nm = el('input', { maxLength: 40, required: true, placeholder: 'เช่น บ้านเรา หรือ ม.5/2' }), err = P('', 'err'), ok = el('button', { className: 'big green', textContent: 'สร้างสวน' });
+    await refreshMe(); const nm = el('input', { maxLength: 40, required: true, placeholder: 'เช่น แก๊งเพื่อนซี้ หรือ บ้านแสนสุข' }), err = P('', 'err'), ok = el('button', { className: 'big green', textContent: 'สร้างสวน' });
     const list = el('div', { className: 'links' }, ...myGroves.map(g => el('a', { href: urlOf('grove', g.code), onclick: e => { e.preventDefault(); dlg.close(); go('grove', g.code); } }, g.name, el('span', { textContent: g.n + ' ต้น' }))));
-    openDlg('สวนกลุ่ม', myGroves.length ? list : P('ยังไม่มีสวนกลุ่ม สร้างสวนแล้วส่งลิงก์ให้เพื่อนเข้ามาปลูกต้นของแต่ละคนรวมกัน'), field('ชื่อสวนใหม่', nm), err, ok);
+    openDlg('สวนกลุ่ม', myGroves.length ? list : P('ยังไม่มีสวนกลุ่ม สร้างสวนแล้วส่งลิงก์ให้เพื่อนเข้ามาปลูกต้นของแต่ละคนรวมกัน'), field('ชื่อสวนใหม่', nm), err, ok, el('button', { type: 'button', className: 'big plain', textContent: 'ดูสวนตัวอย่าง', onclick: () => { dlg.close(); go('grove', 'demo'); } }));
     submit(ok, err, async () => { const r = await api('grove', { name: nm.value }); dlg.close(); await go('grove', r.code); $('gvShare').click(); });
 };
 function useTree(t) { flush().catch(() => {}); saveChain = saveChain.catch(() => {}).then(() => { design = t ? t.design : blank(); treeId = t ? t.id : null; unsaved = false; undoStack = []; sel = null; $('saved').textContent = ''; resize(); ui(); }); dlg.close(); }
@@ -328,7 +377,7 @@ async function loadGift(code) {
         const q = t - this.t0; if (q > 2.2) this.phase = 'done';
         return { tree: clamp((q - .5) / 1.3, 0, 1), box: clamp(1.7 - q, 0, 1), lidA: clamp(1.3 - q * 1.2, 0, 1), lidX: Math.round(q * 46), lidY: Math.round(Math.sin(Math.min(1.6, q * 1.6)) * 90), shake: 0 };
     } };
-    $('gTo1').textContent = `ถึง ${d.to} มีของขวัญจาก ${d.from}`; $('gTo2').textContent = 'ถึง ' + d.to; $('gMsg').textContent = d.message; $('gFrom').textContent = 'จาก ' + d.from; $('giftClosed').hidden = false; $('card').hidden = $('reread').hidden = true;
+    $('gTo1').textContent = `ถึง ${d.to} มีของขวัญจาก ${d.from}`; $('gTo2').textContent = 'ถึง ' + d.to; $('gMsg').textContent = d.message; $('gFrom').textContent = 'จาก ' + d.from; $('card').style.setProperty('--card', cardFont(d.font || 0)); $('gPic').hidden = !d.pic; if (d.pic) $('gPic').src = d.pic; else $('gPic').removeAttribute('src'); $('giftClosed').hidden = false; $('card').hidden = $('reread').hidden = true;
 }
 /* การ์ดเด้งจากกล่อง: คำนวณระยะจากตำแหน่งการ์ดถึงกล่องบนจอ */
 function popCard() {
@@ -355,14 +404,29 @@ $('openGift').onclick = openGift;
 
 /* ================= สวน ================= */
 const gv = { x: 0, zoom: innerWidth < 700 ? 1 : 2, data: null, slots: [], hz: 0, sky: null, ground: null, fresh: 0, born: 0 };
+/* สวนตัวอย่าง: [ป้าย, ทรง, สีต้น, หิมะ, ยอด, สียอด, สายพาด, สีสาย, ของแขวน, สีของ] */
+const SHOW = [['คลาสสิก', 0, 0, 1, 0, 1, 'lights', 0, ['ball', 'bell', 'cane', 'sock'], [0, 1]], ['ชมพูหวาน', 2, 3, 2, 4, 5, 'beads', 6, ['heart', 'bow', 'lolly', 'ball'], [5, 0, 6]], ['ราชินีหิมะ', 1, 2, 3, 3, 6, 'lights', 2, ['flake', 'icicle', 'drop', 'ball'], [3, 6]],
+    ['ขนมหวาน', 0, 0, 0, 2, 0, 'tinsel', 0, ['ginger', 'cane', 'lolly', 'stripe'], [0, 5]], ['ฟ้าใส', 0, 1, 2, 1, 6, 'beads', 6, ['ball', 'flake', 'star', 'drop'], [3, 6]], ['ทองระยับ', 1, 0, 0, 0, 1, 'lights', 1, ['ball', 'star', 'bell', 'disco'], [1]],
+    ['ถุงเท้าซานต้า', 2, 0, 2, 2, 1, 'beads', 1, ['sock', 'stripesock', 'giftsock', 'santa'], [0, 2]], ['เพื่อนสัตว์', 0, 0, 1, 0, 1, 'lights', 3, ['deer', 'bird', 'cone', 'holly'], [0, 1]], ['ลูกกวาดม่วง', 0, 2, 1, 4, 4, 'tinsel', 4, ['ball', 'lolly', 'bow', 'star'], [4, 5]],
+    ['ซากุระ', 1, 3, 0, 3, 6, 'lights', 5, ['ball', 'heart', 'angel', 'drop'], [5, 6]], ['ป่าสน', 2, 0, 3, 0, 1, 'lights', 1, ['cone', 'holly', 'bird', 'candle'], [0, 1]], ['คืนพระจันทร์', 1, 1, 1, 1, 1, 'lights', 1, ['moon', 'star', 'globe', 'ball'], [1, 3]]];
+function demoGrove() {
+    const plants = SHOW.map(([label, shape, color, snow, top, topColor, str, sc, kinds, cols], n) => {
+        const { h, w } = A.SHAPES[shape], half = y => w * (1 + y / h) * .8, r = A.rng(n + 11), items = [];
+        for (const f of [.3, .52, .74]) { const y = Math.round(-h * f) - 8, u = half(y); items.push([str, sc, [-u, y, -u * .4, y + 13, u * .4, y + 13, u, y].map(Math.round)]); }
+        let i = 0; [[.72, 1], [.56, 2], [.4, 3], [.22, 4]].forEach(([f, c]) => { for (let k = 0; k < c; k++, i++) { const y = -h * f + (r() - .5) * 8, u = half(y) * .8; items.push([kinds[(i + n) % kinds.length], cols[i % cols.length], Math.round(c < 2 ? 0 : (k / (c - 1) * 2 - 1) * u), Math.round(y), f > .5 ? 1 : 2]); } });
+        items.push([['gift', 'tall', 'teddy', 'snowman'][n % 4], cols[0], -44, 14, 1], [['tall', 'cat', 'gift', 'penguin'][n % 4], cols[cols.length - 1], 42, 16, 1]);
+        return { id: n + 1, label, mine: false, design: { v: 1, shape, color, snow, scene: 0, top, topColor, topSize: 1, items } };
+    });
+    return { code: 'demo', name: 'สวนตัวอย่าง', total: plants.length, keeper: false, plants };
+}
 async function loadGrove(code) {
-    const d = await api('grove', null, '&code=' + encodeURIComponent(code)); gv.data = d; d.plants.forEach(p => { p.art = null; });
-    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? `${d.total.toLocaleString('th-TH')} ต้นในสวน` + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') + (d.plants.length > 4 ? ' ลากเพื่อเดินดู แตะต้นไม้เพื่อดูเจ้าของ' : ' แตะต้นไม้เพื่อดูเจ้าของ') : 'ยังไม่มีใครปลูก';
+    const demo = code === 'demo', d = demo ? demoGrove() : await api('grove', null, '&code=' + encodeURIComponent(code)); $('gvShare').hidden = demo; $('gvPlant').textContent = demo ? 'ปลูกสวนของฉัน' : 'ปลูกต้นของฉันที่นี่'; gv.data = d; d.plants.forEach(p => { p.art = null; });
+    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? `${d.total.toLocaleString('th-TH')} ต้นในสวน` + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') + (d.plants.length > 4 ? demo ? ' ลากเพื่อเดินดู' : ' ลากเพื่อเดินดู แตะต้นไม้เพื่อดูเจ้าของ' : ' แตะต้นไม้เพื่อดูเจ้าของ') : 'ยังไม่มีใครปลูก';
     $('hint').textContent = d.plants.length ? '' : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน'; gv.x = 0;
 }
 function layoutGrove() {
     const foot = Math.ceil($('groveBar').offsetHeight * dpr / S), bottom = H - foot; gv.hz = Math.round(Math.max(bottom * .44, Math.min(150, bottom * .6)));
-    const lastB = bottom - 36, first = Math.min(lastB, Math.max(gv.hz + 32, 252)), rowsN = clamp(Math.floor((lastB - first) / 70) + 1, 1, 6), step = rowsN > 1 ? Math.min(92, (lastB - first) / (rowsN - 1)) : 0;
+    const lastB = bottom - 36, first = Math.min(lastB, Math.max(gv.hz + 32, 252)), rowsN = clamp(Math.min(Math.floor((lastB - first) / 70) + 1, Math.ceil(gv.data.plants.length * 176 / Math.max(176, W - 120))), 1, 6), step = rowsN > 1 ? Math.min(92, (lastB - first) / (rowsN - 1)) : 0;
     const mid = Math.floor((rowsN - 1) / 2), ord = Array.from({ length: rowsN }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2)).map(r => (r + rowsN) % rowsN);
     gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], n = Math.floor(i / rowsN), c = (n % 2 ? 1 : -1) * Math.ceil(n / 2), j = A.rng(p.id * 97)(); return { p, r, x: Math.round(c * 176 + (r % 2 ? 88 : 0) * (rowsN > 1 ? 1 : 0) + (j - .5) * 22), y: Math.round(lastB - (rowsN - 1 - r) * step) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
     const full = A.scene(1, W, H, gv.hz); gv.sky = full; const gw = Math.max(420, Math.ceil(W * .75)); gv.gw = gw; gv.ground = A.fadeTop(A.outdoors(gw, H, gv.hz, { aurora: true }).c, gv.hz + 34, 26); makeFlakes(W * H / 2200);
@@ -374,20 +438,21 @@ function drawGrove(t) {
     if (!gv.sky) return; const cam = Math.round(gv.x - W / 2), cut = gv.hz + 34, half = gv.gw >> 1;
     nx.drawImage(gv.sky.c, 0, 0); // พื้นหิมะเลื่อนตามกล้อง ต่อกันด้วยภาพกลับด้านให้ไร้รอยต่อ
     for (let k = Math.floor((cam + half) / gv.gw); k * gv.gw - half < cam + W; k++) { const x = k * gv.gw - half - cam, odd = k & 1; nx.save(); if (odd) { nx.translate(x + gv.gw, 0); nx.scale(-1, 1); } else nx.translate(x, 0); nx.drawImage(gv.ground, 0, cut, gv.gw, H - cut, 0, cut, gv.gw, H - cut); nx.restore(); }
-    let budget = 3; const labels = [];
+    let budget = 3; const labels = [], near = gv.slots.filter(s => Math.abs(s.x - gv.x) < W / 2 + 130);
+    const hid = s => near.some(o => o.y > s.y && Math.abs(o.x - s.x) < 74 * (1 - (o.y - s.y - 10) / 230) + plateW(s.p) / 2 && o.y - 224 < s.y);   // ป้ายที่ต้นข้างหน้าบังไม่ต้องวาด
     for (const s of gv.slots) {
         const x = s.x - cam; if (x < -130 || x > W + 130) continue;
         if (!s.p.art) { if (!budget) { continue; } budget--; s.p.art = A.renderTree(s.p.design); }
         const ox = x - A.BX, oy = s.y - A.BY, g = s.p.id === gv.freshId && !still.matches ? clamp((t - gv.born) / 1.1, 0, 1) : 1; A.treeShadow(nx, x, s.y + 4, 80);
         if (g >= 1) { nx.drawImage(s.p.art.c, ox, oy); A.drawLights(nx, s.p.art.lights, ox, oy, t); } else { const h = Math.round(A.BY * g / 6) * 6; if (h) nx.drawImage(s.p.art.c, 0, 0, A.TW, A.BY + 6, x - Math.round(A.BX * g), s.y - h, Math.round(A.TW * g), h + 6); }
-        nx.fillStyle = '#331a10'; const w = plateW(s.p); nx.fillRect(x - (w >> 1) - 1, s.y + 9, w + 2, plateH() + 2); nx.fillStyle = s.p.mine ? '#fbd860' : '#ecc792'; nx.fillRect(x - (w >> 1), s.y + 10, w, plateH());
+        if (hid(s)) continue; nx.fillStyle = '#331a10'; const w = plateW(s.p); nx.fillRect(x - (w >> 1) - 1, s.y + 9, w + 2, plateH() + 2); nx.fillStyle = s.p.mine ? '#fbd860' : '#ecc792'; nx.fillRect(x - (w >> 1), s.y + 10, w, plateH());
         labels.push(s);
     }
     snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
     cx.font = labelFont(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#2f1a0e';
-    labels.forEach((s, i) => { const x = s.x - cam, y = s.y + 10 + plateH() / 2; if (labels.slice(i + 1).some(o => Math.abs(o.x - s.x) < 74 * (1 - (o.y - y) / 230) + plateW(s.p) / 2 && o.y > y && o.y - 214 < y)) return; cx.fillText(s.p.label, x * S, y * S + dpr); });
+    labels.forEach(s => { const x = s.x - cam, y = s.y + 10 + plateH() / 2; cx.fillText(s.p.label, x * S, y * S + dpr); });
 }
-const labelFont = () => `600 ${13.5 * dpr}px Anuphan, system-ui, sans-serif`, plateH = () => Math.ceil(20 * dpr / S);
+const labelFont = () => `600 ${13.5 * dpr}px Prompt, system-ui, sans-serif`, plateH = () => Math.ceil(20 * dpr / S);
 function plateW(p) { const k = S + '|' + dpr; if (p.wk !== k) { cx.font = labelFont(); p.w = Math.ceil((cx.measureText(p.label).width + 14 * dpr) / S); p.wk = k; } return p.w; }
 let pan = null;
 function groveDown(ev) { cv.setPointerCapture(ev.pointerId); pan = { x: ev.clientX, y: ev.clientY, cam: gv.x, moved: false }; $('tag').hidden = true; }
@@ -395,7 +460,7 @@ function groveMove(ev) { if (!pan) return; const d = ev.clientX - pan.x; if (Mat
 function groveUp(ev, cancel) { const p = pan; pan = null; if (!p || p.moved || cancel) return; const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * dpr / S + Math.round(gv.x - W / 2), y = (ev.clientY - r.top) * dpr / S;
     for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (h > -10 - plateH() && h < 236 && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * (1 - h / 250) + 6)) return showTag(s.p, ev); } }
 function showTag(p, ev) {
-    const t = $('tag'); t.textContent = ''; t.append(el('strong', { textContent: p.label }), el('span', { textContent: (p.mine ? 'ต้นของคุณ ปลูกเมื่อ ' : 'ปลูกเมื่อ ') + p.date }));
+    const t = $('tag'); t.textContent = ''; t.append(el('strong', { textContent: p.label }), el('span', { textContent: !p.date ? 'ต้นตัวอย่าง' : (p.mine ? 'ต้นของคุณ ปลูกเมื่อ ' : 'ปลูกเมื่อ ') + p.date }));
     if (p.mine || gv.data.keeper) { const b = el('button', { type: 'button', textContent: 'ถอนออกจากสวน', onclick: async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อถอน'; return; } try { await api('unplant', { id: p.id }); const x = gv.x; await loadGrove(gv.data.code); if (local) history.replaceState(null, '', urlOf('grove', gv.data.pack)); gv.x = x; layoutGrove(); dirty = true; } catch (e) { toast(e.message); } } }); t.append(b); }
     t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = clamp(ev.clientX - r.width / 2, 8, innerWidth - r.width - 8) + 'px'; t.style.top = clamp(ev.clientY - r.height - 14, 60, innerHeight - r.height - 8) + 'px';
 }
@@ -405,20 +470,20 @@ function zoom(d) { gv.zoom = clamp(gv.zoom + d, 1, 3); resize(); } $('zoomIn').o
 let navN = 0;
 async function go(v, code, push = true) {
     const n = ++navN; $('tag').hidden = true; drag = null; ptr = null;
-    if (v === 'grove') { $('gvName').textContent = ''; try { await flush(); } catch { /* จะลองบันทึกใหม่ภายหลัง */ } }
-    try { if (v === 'grove') await loadGrove(code); if (v === 'gift') await loadGift(code); } catch (e) { toast(e.message); v = 'edit'; code = ''; push = true; }
-    if (n !== navN) return; view = v; app.dataset.view = v; sprite = null; if (v !== 'grove') $('hint').textContent = '';
+    if (v === 'grove' || v === 'home') { $('gvName').textContent = ''; try { await flush(); } catch { /* จะลองบันทึกใหม่ภายหลัง */ } }
+    try { if (v === 'grove') await loadGrove(code); if (v === 'gift') await loadGift(code); } catch (e) { toast(e.message); v = 'home'; code = ''; push = true; }
+    if (n !== navN) return; view = v; app.dataset.view = v; sprite = null; $('homeOld').hidden = !trees.length; if (v !== 'grove') $('hint').textContent = '';
     if (v === 'grove' && gv.data.pack) { code = gv.data.pack; if (!push) history.replaceState(null, '', urlOf(v, code)); }
-    if (push) history.pushState(null, '', v === 'edit' ? location.pathname : urlOf(v, code));
+    if (push) history.pushState(null, '', v === 'home' ? location.pathname : v === 'edit' ? location.pathname + (local ? '#edit' : '?edit') : urlOf(v, code));
     document.title = v === 'grove' ? gv.data.name + ' · สวนต้นคริสต์มาส' : v === 'gift' ? 'มีของขวัญส่งถึง ' + gift.to : 'แต่งต้นคริสต์มาส';
     document.querySelectorAll('.top nav > *').forEach(b => { const on = b.dataset.go === v && (v !== 'grove' || code === 'public') || (b.id === 'btnGroves' && v === 'grove' && code !== 'public'); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    cv.setAttribute('aria-label', v === 'edit' ? 'ต้นไม้ของคุณ ใช้ลูกศรเลื่อนตำแหน่ง กด Enter เพื่อวาง' : v === 'grove' ? 'สวนต้นคริสต์มาส ใช้ลูกศรซ้ายขวาเพื่อเดินดู' : 'กล่องของขวัญ'); cv.style.cursor = v === 'edit' ? 'crosshair' : 'pointer';
+    cv.setAttribute('aria-label', v === 'edit' ? 'ต้นไม้ของคุณ ใช้ลูกศรเลื่อนตำแหน่ง กด Enter เพื่อวาง' : v === 'grove' ? 'สวนต้นคริสต์มาส ใช้ลูกศรซ้ายขวาเพื่อเดินดู' : v === 'home' ? 'หมู่บ้านคริสต์มาส ซานต้านั่งรถเลื่อนลอยอยู่บนฟ้า' : 'กล่องของขวัญ'); cv.style.cursor = v === 'edit' ? 'crosshair' : v === 'home' ? 'default' : 'pointer'; cv.tabIndex = v === 'home' ? -1 : 0;
     if (v === 'edit') ui(); resize();
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault();
     if (a.dataset.go === 'new') { useTree(null); saveChain.then(() => { tab = 'hang'; tool = 'ball'; go('edit'); }); return; }   // มาจากหน้าของขวัญ: เริ่มจากต้นเปล่า
-    go(a.dataset.go, 'public'); });
-function route(push) { const q = new URLSearchParams(local ? location.hash.slice(1) : location.search); return q.get('gift') ? go('gift', q.get('gift'), push) : q.get('grove') ? go('grove', q.get('grove'), push) : go('edit', '', push); }
+    go(a.dataset.go, a.dataset.code || 'public'); });
+function route(push) { const q = new URLSearchParams(local ? location.hash.slice(1) : location.search); return q.get('gift') ? go('gift', q.get('gift'), push) : q.get('grove') ? go('grove', q.get('grove'), push) : q.has('edit') ? go('edit', '', push) : go('home', '', push); }
 addEventListener('popstate', () => route(false)); new ResizeObserver(resize).observe($('stage'));
 document.fonts.ready.then(() => { if (gv.data) gv.data.plants.forEach(p => { p.wk = ''; }); });
 refreshMe().then(() => { if (trees[0]) { design = trees[0].design; treeId = trees[0].id; } return route(false); }).then(() => requestAnimationFrame(frame));
