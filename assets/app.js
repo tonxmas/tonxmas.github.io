@@ -196,7 +196,7 @@ cv.addEventListener('pointerleave', () => { if (!drag && !keyCur) ptr = null; })
 /* คีย์บอร์ด: ลูกศรเลื่อนตำแหน่ง Enter วาง */
 cv.addEventListener('keydown', ev => {
     const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
-    if (view === 'grove') { if (m) { ev.preventDefault(); gv.x += m[0] * 40; clampCam(); dirty = true; } return; }
+    if (view === 'grove') { if (m) { ev.preventDefault(); gv.x += m[0] * 40; clampCam(); dirty = true; } else if (ev.key === 'Enter' && gv.sl) { ev.preventDefault(); dropGift(gv.sl[0] + 40, gv.sl[1] + 70); } return; }
     if (view === 'gift') { if (ev.key === 'Enter') openGift(); return; } if (view !== 'edit') return;
     if (m) { ev.preventDefault(); keyCur = true; const n = ev.shiftKey ? 12 : 4; ptr = ptr || { x: 0, y: -90 }; ptr = { x: inX(ptr.x + m[0] * n), y: inY(ptr.y + m[1] * n) }; if (drag && drag.pts) drag.pts.push(strX(ptr.x), strY(ptr.y)); }
     if (ev.key === 'Enter' || ev.key === ' ') {
@@ -515,7 +515,7 @@ async function loadGrove(code) {
 }
 function countGrove() {
     const d = gv.data, demo = d.code === 'demo';
-    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? (d.many ? `${d.total} ต้นล่าสุดในสวน` : `${d.total.toLocaleString('th-TH')} ต้นในสวน`) + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') + (d.plants.length > 4 ? demo ? ' ลากเพื่อเดินดู' : ' ลากเพื่อเดินดู แตะต้นไม้เพื่อดูเจ้าของ' : ' แตะต้นไม้เพื่อดูเจ้าของ') : 'ยังไม่มีใครปลูก';
+    $('gvName').textContent = d.name; $('gvCount').textContent = d.total ? (d.many ? `${d.total} ต้นล่าสุดในสวน` : `${d.total.toLocaleString('th-TH')} ต้นในสวน`) + (d.total > d.plants.length ? ` แสดง ${d.plants.length} ต้นล่าสุด` : '') + (d.plants.length > 4 ? demo ? ' ลากเพื่อเดินดู' : ' ลากเพื่อเดินดู แตะต้นไม้ดูเจ้าของ' : ' แตะต้นไม้ดูเจ้าของ') + ' แตะซานต้ารับของขวัญ' : 'ยังไม่มีใครปลูก แตะซานต้ารับของขวัญ';
     $('hint').textContent = d.plants.length ? '' : 'สวนยังว่าง ปลูกต้นแรกแล้วชวนเพื่อนมาปลูกข้าง ๆ กัน';
 }
 /* สวนออนไลน์: ถามหาต้นใหม่เป็นระยะระหว่างเปิดดู ต้นเดิมอยู่ที่เดิม */
@@ -527,14 +527,64 @@ setInterval(async () => {
         const x = gv.x; countGrove(); layoutGrove(); gv.x = x; clampCam(); dirty = true;
     } catch { /* รอบหน้าลองใหม่ */ }
 }, 15000);
+/* เวลาที่สวนใช้ ใส่ ?at=2026-12-24T23:59:50 ในลิงก์เพื่อลองดูวันอื่น */
+const shift = (Date.parse(new URLSearchParams(location.search).get('at')) || Date.now()) - Date.now(), clock = () => new Date(Date.now() + shift);
+/* ป้ายนับถอยหลัง: ขึ้นเฉพาะ 1–25 ธันวาคม */
+function tick() {
+    const d = clock(), day = d.getMonth() === 11 ? d.getDate() : 0, p = $('count'), n = v => String(v).padStart(2, '0');
+    const t = !day || day > 25 ? '' : day === 25 ? 'สุขสันต์วันคริสต์มาส' : day === 24 ? `อีก ${n(23 - d.getHours())}:${n(59 - d.getMinutes())}:${n(59 - d.getSeconds())} ถึงคริสต์มาส` : `อีก ${25 - day} วันถึงคริสต์มาส`;
+    if (p.textContent !== t) p.textContent = t; p.hidden = !t || view !== 'grove'; p.classList.toggle('xmas', day === 25);
+}
+setInterval(tick, 1000);
+
+/* ---------- พลุ และของขวัญจากซานต้า ---------- */
+const FIRE = ['#ff6b6b', '#ffd95e', '#6be39a', '#6bc6ff', '#ff9be0', '#ffffff'], party = { shots: [], drops: [], next: 0, wish: [] };
+const burst = (x, y, t, o = {}) => party.shots.push({ x, y, t, from: y, r: 30 + Math.random() * 26, n: 26, a: FIRE[Math.random() * 6 | 0], b: FIRE[Math.random() * 6 | 0], ...o });
+/* พลุถี่ช่วงสิบนาทีแรกหลังเที่ยงคืนวันที่ 25 แล้วขึ้นเป็นระยะทั้งวัน */
+function fireworks(t) {
+    const d = clock(); if (still.matches || d.getMonth() !== 11 || d.getDate() !== 25 || t < party.next) return;
+    const big = d.getHours() === 0 && d.getMinutes() < 10; party.next = t + (big ? .25 + Math.random() * .4 : 1.6 + Math.random() * 1.8); if (party.shots.length > 14) return;
+    burst(W * (.08 + Math.random() * .84), Math.max(70 * dpr / S, gv.hz * (.14 + Math.random() * .4)), t + .8, { from: gv.hz * .85, r: Math.min(W * .26, (52 + Math.random() * 44) * dpr / S), n: 32 });
+}
+function drawShots(t) {
+    party.shots = party.shots.filter(s => t < s.t + 1.7); const px = Math.max(2, Math.round(2.4 * dpr / S));
+    for (const s of party.shots) {
+        const q = t - s.t; if (q < 0) { if (s.from === s.y) continue; const k = 1 + q / .8, e = 1 - (1 - k) ** 2; nx.fillStyle = '#ffe9a8'; for (let i = 0; i < 4; i++) { nx.globalAlpha = 1 - i * .24; nx.fillRect(Math.round(s.x), Math.round(s.from + (s.y - s.from) * e + i * px * 1.5), px, px * 1.5 | 0); } nx.globalAlpha = 1; continue; }
+        if (q < .7 && s.from !== s.y) A.drawLights(nx, [{ x: s.x | 0, y: s.y | 0, c: s.a.slice(1), p: 0, s: 2, k: Math.max(1, Math.round(s.r / 24)) }], 0, 0, t);
+        const e = 1 - Math.pow(1 - Math.min(1, q / 1.1), 3); nx.globalAlpha = q < .9 ? 1 : Math.max(0, Math.ceil((1.7 - q) / .8 * 4) / 4);
+        for (const [m, c] of [[1, s.a], [.66, s.b], [.34, '#ffffff']]) { nx.fillStyle = c; const n = Math.round(s.n * m); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + m; for (let k = 0; k < 3; k++) { const R = s.r * m * e * (1 - k * .13), z = k ? Math.max(1, px - k) : px; nx.fillRect(Math.round(s.x + Math.cos(a) * R), Math.round(s.y + Math.sin(a) * R + q * q * 9 * dpr / S), z, z); } } }
+        nx.globalAlpha = 1;
+    }
+}
+const WISHES = ['ปีหน้าจะมีเรื่องดี ๆ เข้ามาแบบไม่ทันตั้งตัว', 'ขอให้หัวใจอบอุ่นแม้ในวันที่อากาศหนาว', 'คนที่คุณคิดถึงก็กำลังคิดถึงคุณอยู่', 'ขอให้กินอะไรก็อร่อย และไม่อ้วน', 'สิ่งที่พยายามมาทั้งปีกำลังจะเห็นผล', 'ขอให้นอนหลับสบาย ตื่นมาสดใสทุกวัน', 'วันนี้คุณเก่งมากแล้ว พักได้นะ', 'จะได้เที่ยวที่ที่อยากไปมานาน', 'ขอให้เงินเข้ามากกว่าออก', 'มีใครบางคนดีใจที่มีคุณอยู่', 'ขอให้เจอแต่คนใจดี', 'ความรักดี ๆ อยู่ใกล้กว่าที่คิด', 'ขอให้สุขภาพแข็งแรงทั้งบ้าน', 'ข่าวดีกำลังเดินทางมาหา', 'ขอให้ยิ้มได้บ่อยกว่าปีที่แล้ว', 'เรื่องที่กังวลอยู่จะคลี่คลายในทางที่ดี', 'ขอให้มีเวลาอยู่กับคนที่รักมากขึ้น', 'ซานต้าบอกว่าปีนี้คุณเป็นเด็กดี', 'ขอให้ทุกเช้ามีเรื่องให้ตื่นเต้น', 'โชคดีเล็ก ๆ จะตามคุณไปทั้งสัปดาห์'];
+function dropGift(sx, sy) {
+    if (!gv.sky || party.drops.filter(d => !d.open).length > 2) return; const t = performance.now() / 1000, x = clamp(sx, 34, W - 34);
+    if (still.matches) { showWish(x, gv.floor - 20); return; }
+    party.drops.push({ x, y: sy, t, end: gv.floor, long: clamp((gv.floor - sy) / 130, 1.6, 3.4), c: Math.random() * 4 | 0, p: Math.random() * 6 });
+}
+function drawDrops(t) {
+    party.drops = party.drops.filter(d => !d.open || t < d.open + 1.1);
+    for (const d of party.drops) {
+        const q = (t - d.t) / d.long;
+        if (q < 1) { const sway = Math.sin(t * 2.4 + d.p) * 7 * Math.min(1, q * 5) * Math.min(1, (1 - q) * 5); A.drawDrop(nx, d.x + sway, d.y + (d.end - d.y) * q, d.c, true, 0); continue; }
+        const w = t - d.t - d.long; if (w < .75) { A.drawDrop(nx, d.x, d.end - Math.abs(Math.sin(w * 8)) * 7 * (1 - w / .75), d.c, false, w > .3 ? Math.round(Math.sin(w * 40) * 1.5) : 0); continue; }
+        if (!d.open) { d.open = t; burst(d.x, d.end - 16, t, { r: 34, n: 20 }); if (view === 'grove' && !$('dlg').open && !pan) showWish(d.x, d.end - 40); }
+    }
+}
+function showWish(x, y) {
+    if (!party.wish.length) party.wish = WISHES.slice().sort(() => Math.random() - .5);
+    const r = cv.getBoundingClientRect(), t = $('tag'); t.textContent = ''; t.append(el('strong', { textContent: 'ของขวัญจากซานต้า' }), el('span', { textContent: party.wish.pop() })); placeTag(r.left + x * S / dpr, r.top + y * S / dpr);
+}
+
 /* ท้องฟ้าในสวนตามเวลาเครื่องของคนดู ปัดเป็นช่วงละ 5 นาที ใส่ ?sky=18 ในลิงก์เพื่อลองดูเวลาอื่น */
-function skyHour() { const q = parseFloat(new URLSearchParams(location.search).get('sky')); if (q >= 0 && q < 24) return q; const d = new Date(); return d.getHours() + Math.floor(d.getMinutes() / 5) / 12; }
+function skyHour() { const q = parseFloat(new URLSearchParams(location.search).get('sky')); if (q >= 0 && q < 24) return q; const d = clock(); return d.getHours() + Math.floor(d.getMinutes() / 5) / 12; }
 setInterval(() => { if (view === 'grove' && gv.sky && !document.hidden && gv.hour !== skyHour()) makeLand(gv.hz); }, 20000);
 function makeLand(hz) { gv.hour = skyHour(); const town = view === 'grove'; gv.hz = hz; gv.sky = town ? A.village(W, H, hz, skyHour()) : A.scene(1, W, H, hz); gv.gw = Math.max(420, Math.ceil(W * .75)); gv.ground = A.fadeTop(town ? A.field(gv.gw, H, hz, skyHour()) : A.outdoors(gv.gw, H, hz, { aurora: true }).c, hz + 34, 26); makeFlakes(W * H / 2200); }
 function layoutGrove() {
     const foot = Math.ceil(($('stage').getBoundingClientRect().bottom - $('groveBar').getBoundingClientRect().top) * dpr / S), bottom = H - foot;
     // ต้นน้อยเรียงแถวเดียวให้เห็นเต็มต้น ต้นเยอะค่อยเพิ่มแถวหลัง สลับช่องกันไม่ให้บังพอดี
     const n = gv.data.plants.length, lastB = bottom - 20 - Math.ceil(27 * dpr / S), first = Math.min(lastB, 360), rowsN = clamp(Math.min(Math.floor((lastB - first) / 84) + 1, Math.ceil(n * 186 / (W * 3))), 1, 6), step = rowsN > 1 ? Math.min(92, (lastB - first) / (rowsN - 1)) : 0, wide = rowsN > 1 ? 186 : 156;
+    gv.floor = bottom - 6; party.drops = []; party.shots = [];
     gv.hz = Math.round(clamp(lastB - (rowsN - 1) * step - 160, Math.min(120, bottom * .5), bottom * .74));
     const mid = Math.floor((rowsN - 1) / 2), ord = Array.from({ length: rowsN }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2)).map(r => (r + rowsN) % rowsN);
     gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], k = Math.floor(i / rowsN), c = (k % 2 ? 1 : -1) * Math.ceil(k / 2), j = A.rng((p.seed || p.id) * 97)() - .5; return { p, r, x: Math.round(c * wide + (r % 2 && rowsN > 1 ? wide / 2 : 0) + j * 14), y: Math.round(lastB - (rowsN - 1 - r) * step - (rowsN < 2 && k % 2 ? 16 : 0)) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
@@ -553,7 +603,9 @@ function drawGrove(t) {
     if (!gv.sky) return; const cam = Math.round(gv.x - W / 2); drawLand(cam);
     // ซานต้าสองคน: นั่งเลื่อนกวางผ่านฟ้า กับปีนปล่องไฟบ้านหลังกลาง
     const now = still.matches ? 3 : t, u = (now / 19 + .3) % 1; A.drawLights(nx, gv.sky.lights, 0, 0, t); A.drawClimber(nx, gv.sky.chim, now);
-    A.drawSleigh(nx, Math.round(u * (W + A.SLEIGH_W + 60) - A.SLEIGH_W), Math.round(Math.max(56 * dpr / S, gv.hz * .15) + Math.sin(u * 7) * 6), now);
+    fireworks(t); drawShots(t);
+    const low = innerWidth < 1180 && innerHeight >= 500 ? 104 : 56; gv.sl = [Math.round(u * (W + A.SLEIGH_W + 60) - A.SLEIGH_W), Math.round(Math.max(low * dpr / S, gv.hz * .15) + Math.sin(u * 7) * 6)];
+    A.drawSleigh(nx, gv.sl[0], gv.sl[1], now);
     let budget = 3; const labels = [], near = gv.slots.filter(s => Math.abs(s.x - gv.x) < W / 2 + 130);
     const hid = s => near.some(o => o.y > s.y && Math.abs(o.x - s.x) < 74 * (1 - (o.y - s.y - 10) / 230) + plateW(s.p) / 2 && o.y - 224 < s.y);   // ป้ายที่ต้นข้างหน้าบังไม่ต้องวาด
     for (const s of gv.slots) {
@@ -564,13 +616,13 @@ function drawGrove(t) {
         if (hid(s)) continue;
         labels.push(s);
     }
-    snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
+    drawDrops(t); snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
     // ป้ายชื่อ: คำนวณจุดเริ่มเอง เพราะบางเบราว์เซอร์บนมือถือไม่จัดกลางข้อความให้
     cx.font = labelFont(); cx.textAlign = 'left'; cx.textBaseline = 'middle';
-    const put = []; labels.sort((a, b) => Math.abs(a.x - gv.x) - Math.abs(b.x - gv.x));   // วาดจากกลางจอออกไป ป้ายที่จะทับกันให้ข้าม
+    const put = []; labels.sort((a, b) => Math.abs(a.x - gv.x) - Math.abs(b.x - gv.x));   // วาดจากกลางจอออกไป ป้ายที่จะทับกันขยับขึ้นเหนือป้ายเดิม ถ้ายังทับให้ข้าม
     for (const s of labels) {
-        const tw = cx.measureText(s.p.label).width, h = 25 * dpr, w = tw + 22 * dpr, mid = (s.x - cam) * S, x = Math.round(mid > 0 && mid < cv.width ? clamp(mid - w / 2, 6 * dpr, cv.width - w - 6 * dpr) : mid - w / 2), y = Math.round((s.y + 16) * S);
-        if (put.some(o => x < o[0] + o[2] && o[0] < x + w && y < o[1] + h && o[1] < y + h)) continue; put.push([x, y, w]);
+        const tw = cx.measureText(s.p.label).width, h = 25 * dpr, w = tw + 22 * dpr, mid = (s.x - cam) * S, x = Math.round(mid > 0 && mid < cv.width ? clamp(mid - w / 2, 6 * dpr, cv.width - w - 6 * dpr) : mid - w / 2); let y = Math.round((s.y + 16) * S);
+        const hit = () => put.find(o => x < o[0] + o[2] && o[0] < x + w && y < o[1] + h && o[1] < y + h); for (let k = 0, o; k < 3 && (o = hit()); k++) y = o[1] - h - 3 * dpr; if (hit()) continue; put.push([x, y, w]);
         cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, h / 2); else cx.rect(x, y, w, h); cx.fillStyle = s.p.mine ? '#ffd95e' : '#ffffff'; cx.fill(); cx.fillStyle = '#18204a'; cx.fillText(s.p.label, x + (w - tw) / 2, y + h / 2 + dpr);
     }
 }
@@ -580,12 +632,16 @@ let pan = null;
 function groveDown(ev) { cv.setPointerCapture(ev.pointerId); pan = { x: ev.clientX, y: ev.clientY, cam: gv.x, moved: false }; $('tag').hidden = true; }
 function groveMove(ev) { if (!pan) return; const d = ev.clientX - pan.x; if (Math.abs(d) > 5) pan.moved = true; if (pan.moved) { $('hint').textContent = ''; gv.x = pan.cam - d * dpr / S; clampCam(); dirty = true; } }
 function groveUp(ev, cancel) { const p = pan; pan = null; if (!p || p.moved || cancel) return; const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * dpr / S + Math.round(gv.x - W / 2), y = (ev.clientY - r.top) * dpr / S;
-    for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (h > -10 - plateH() && h < 236 && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * (1 - h / 250) + 6)) return showTag(s.p, ev); } }
+    // แตะเลื่อน (เผื่อขอบให้นิ้ว) หรือซานต้าบนปล่องไฟ: ได้ของขวัญ
+    const sx = x - Math.round(gv.x - W / 2), pad = 14 * dpr / S, c = gv.sky.chim; if (sx > gv.sl[0] - pad && sx < gv.sl[0] + A.SLEIGH_W + pad && y > gv.sl[1] - pad && y < gv.sl[1] + 66 + pad) return dropGift(sx, gv.sl[1] + 70);
+    for (let i = gv.slots.length - 1; i >= 0; i--) { const s = gv.slots[i], h = s.y - y; if (h > -10 - plateH() && h < 236 && Math.abs(x - s.x) < (h < 14 ? 60 : 96 * (1 - h / 250) + 6)) return showTag(s.p, ev); }
+    if (Math.abs(sx - c.x) < 26 + pad && y > c.top - 46 - pad && y < c.roof) dropGift(c.x, c.top - 10); }
 function showTag(p, ev) {
     const t = $('tag'); t.textContent = ''; t.append(el('strong', { textContent: p.label }), el('span', { textContent: !p.date ? 'ต้นตัวอย่าง' : (p.mine ? 'ต้นของคุณ ปลูกเมื่อ ' : 'ปลูกเมื่อ ') + p.date }));
     if (p.mine || gv.data.keeper) { const b = el('button', { type: 'button', textContent: 'ถอนออกจากสวน', onclick: async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อถอน'; return; } try { await api('unplant', { id: p.id, code: gv.data.code }); const x = gv.x; await loadGrove(gv.data.code); if (gv.data.pack) history.replaceState(null, '', urlOf('grove', gv.data.pack)); gv.x = x; layoutGrove(); dirty = true; } catch (e) { toast(e.message); } } }); t.append(b); }
-    t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = clamp(ev.clientX - r.width / 2, 8, innerWidth - r.width - 8) + 'px'; t.style.top = clamp(ev.clientY - r.height - 14, 60, innerHeight - r.height - 8) + 'px';
+    placeTag(ev.clientX, ev.clientY);
 }
+function placeTag(x, y) { const t = $('tag'); t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = clamp(x - r.width / 2, 8, innerWidth - r.width - 8) + 'px'; t.style.top = clamp(y - r.height - 14, 60, innerHeight - r.height - 8) + 'px'; }
 function zoom(d) { gv.zoom = clamp(gv.zoom + d, 0, 3); resize(); } $('zoomIn').onclick = () => zoom(1); $('zoomOut').onclick = () => zoom(-1);
 
 /* ================= เปลี่ยนหน้า ================= */
@@ -600,8 +656,8 @@ async function go(v, code, push = true) {
     if (push) history.pushState(null, '', v === 'home' ? location.pathname : v === 'edit' || v === 'pick' ? location.pathname + (local ? '#' : '?') + v : urlOf(v, code));
     document.title = v === 'grove' ? gv.data.name + ' · สวนต้นคริสต์มาส' : v === 'gift' ? 'มีของขวัญส่งถึง ' + gift.to : 'แต่งต้นคริสต์มาส';
     document.querySelectorAll('.top nav > *').forEach(b => { const on = b.dataset.go === v && (v !== 'grove' || code === 'public') || (b.id === 'btnGroves' && v === 'grove' && code !== 'public'); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    cv.setAttribute('aria-label', v === 'edit' ? 'ต้นไม้ของคุณ ใช้ลูกศรเลื่อนตำแหน่ง กด Enter เพื่อวาง' : v === 'grove' ? 'สวนต้นคริสต์มาส ใช้ลูกศรซ้ายขวาเพื่อเดินดู' : v === 'home' ? 'หมู่บ้านคริสต์มาส ซานต้านั่งรถเลื่อนลอยอยู่บนฟ้า' : 'กล่องของขวัญ'); cv.style.cursor = v === 'edit' ? 'crosshair' : v === 'home' ? 'default' : 'pointer'; cv.tabIndex = v === 'home' ? -1 : 0;
-    if (v === 'edit') ui(); if (v === 'pick') { pk.pan = null; pkShow(); $('hint').textContent = 'ปัดซ้ายขวาเพื่อดูต้นไม้'; cv.setAttribute('aria-label', 'เลือกต้นไม้ ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนต้น กด Enter เพื่อเลือก'); cv.style.cursor = 'grab'; } resize();
+    cv.setAttribute('aria-label', v === 'edit' ? 'ต้นไม้ของคุณ ใช้ลูกศรเลื่อนตำแหน่ง กด Enter เพื่อวาง' : v === 'grove' ? 'สวนต้นคริสต์มาส ใช้ลูกศรซ้ายขวาเพื่อเดินดู กด Enter เพื่อรับของขวัญจากซานต้า' : v === 'home' ? 'หมู่บ้านคริสต์มาส ซานต้านั่งรถเลื่อนลอยอยู่บนฟ้า' : 'กล่องของขวัญ'); cv.style.cursor = v === 'edit' ? 'crosshair' : v === 'home' ? 'default' : 'pointer'; cv.tabIndex = v === 'home' ? -1 : 0;
+    if (v === 'edit') ui(); if (v === 'pick') { pk.pan = null; pkShow(); $('hint').textContent = 'ปัดซ้ายขวาเพื่อดูต้นไม้'; cv.setAttribute('aria-label', 'เลือกต้นไม้ ใช้ลูกศรซ้ายขวาเพื่อเปลี่ยนต้น กด Enter เพื่อเลือก'); cv.style.cursor = 'grab'; } tick(); resize();
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault();
     go(a.dataset.go, a.dataset.code || 'public'); });

@@ -758,6 +758,17 @@ function drawClimber(x, c, t) {
     else if (u < 10) { const d = Math.round(Math.max(0, u - 7.6) / 2.4 * 42), h = 42 - d; if (h > 0) x.drawImage(im, 0, 0, 40, h, c.x - 21, c.top - 40 + d, 40, h); }
 }
 
+/* กล่องของขวัญที่ซานต้าโปรย: มีร่มตอนลอย ไม่มีร่มตอนถึงพื้น — จุดอ้างอิงคือกลางก้นกล่อง */
+function dropSprite(k) {
+    const p = new Pix(52, 72), c = [RED, COL[3], GREEN, COL[4]][k >> 1], rib = (k >> 1) % 2 ? WHITE : GOLD;
+    if (k & 1) {
+        for (const x of [5, 18, 33, 46]) p.line(x, 20, 26, 45, WHITE[2]);
+        for (let y = 0; y < 20; y++) { const hw = Math.sqrt(1 - ((20 - y) / 20) ** 2) * 23; for (let x = Math.ceil(-hw); x <= hw; x++) { const s = Math.floor((x / (hw + .1) + 1) * 2.5); if (y < 17 || Math.abs((x / (hw + .1) + 1) * 2.5 - s - .5) > .22) p.set(26 + x, y + 1, pick(s % 2 ? WHITE : c, .9 - (x + 23) / 46 * .4 - y * .008, x + 26, y, .5)); } }
+    }
+    giftBox(p, 16, 49, 20, 19, c, rib); bow(p, 26, 47, 5, rib); p.outline(INK); return p.done();
+}
+function drawDrop(x, X, Y, color, chute, tilt) { x.drawImage(fly('drop', dropSprite, color * 2 + (chute ? 1 : 0)), Math.round(X - 26 + tilt), Math.round(Y - 69)); }
+
 /* ลบขอบบนของพื้นแบบจุดสาน ให้กลืนกับภาพข้างหลัง */
 function fadeTop(c, y0, n) { const x = c.getContext('2d'), im = x.getImageData(0, y0, c.width, n), d = new Uint32Array(im.data.buffer); for (let y = 0; y < n; y++) for (let i = 0; i < c.width; i++) if (y / n < bay(i, y)) d[y * c.width + i] = 0; x.putImageData(im, 0, y0); return c; }
 function scene(i, W, H, hz) { return i === 3 ? outdoors(W, H, hz, { day: true, village: true, pines: true, gap: 190 }) : i === 2 ? room(W, H, hz) : outdoors(W, H, hz, i === 1 ? { aurora: true, pines: true, gap: 96 } : { village: true, pines: true, gap: 190 }); }
@@ -818,5 +829,5 @@ function bigGift() {
     bow(lid, 60, 24, 19, GOLD); lid.rect(56, 32, 9, 7, GOLD[2]); lid.outline(INK);
     return big = { body: body.done(), lid: lid.done() };
 }
-return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, framed, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, village, field, drawClimber, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
+return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, framed, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, village, field, drawClimber, drawDrop, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
 })();
