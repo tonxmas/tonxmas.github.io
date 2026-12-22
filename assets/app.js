@@ -527,7 +527,10 @@ setInterval(async () => {
         const x = gv.x; countGrove(); layoutGrove(); gv.x = x; clampCam(); dirty = true;
     } catch { /* รอบหน้าลองใหม่ */ }
 }, 15000);
-function makeLand(hz) { const town = view === 'grove'; gv.hz = hz; gv.sky = town ? A.village(W, H, hz) : A.scene(1, W, H, hz); gv.gw = Math.max(420, Math.ceil(W * .75)); gv.ground = A.fadeTop(town ? A.field(gv.gw, H, hz) : A.outdoors(gv.gw, H, hz, { aurora: true }).c, hz + 34, 26); makeFlakes(W * H / 2200); }
+/* ท้องฟ้าในสวนตามเวลาเครื่องของคนดู ปัดเป็นช่วงละ 5 นาที ใส่ ?sky=18 ในลิงก์เพื่อลองดูเวลาอื่น */
+function skyHour() { const q = parseFloat(new URLSearchParams(location.search).get('sky')); if (q >= 0 && q < 24) return q; const d = new Date(); return d.getHours() + Math.floor(d.getMinutes() / 5) / 12; }
+setInterval(() => { if (view === 'grove' && gv.sky && !document.hidden && gv.hour !== skyHour()) makeLand(gv.hz); }, 20000);
+function makeLand(hz) { gv.hour = skyHour(); const town = view === 'grove'; gv.hz = hz; gv.sky = town ? A.village(W, H, hz, skyHour()) : A.scene(1, W, H, hz); gv.gw = Math.max(420, Math.ceil(W * .75)); gv.ground = A.fadeTop(town ? A.field(gv.gw, H, hz, skyHour()) : A.outdoors(gv.gw, H, hz, { aurora: true }).c, hz + 34, 26); makeFlakes(W * H / 2200); }
 function layoutGrove() {
     const foot = Math.ceil(($('stage').getBoundingClientRect().bottom - $('groveBar').getBoundingClientRect().top) * dpr / S), bottom = H - foot;
     // ต้นน้อยเรียงแถวเดียวให้เห็นเต็มต้น ต้นเยอะค่อยเพิ่มแถวหลัง สลับช่องกันไม่ให้บังพอดี
