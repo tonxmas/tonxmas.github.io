@@ -664,6 +664,76 @@ function room(W, H, hz) {
     for (let y = -20; y <= 22; y++) for (let x = -122; x <= 122; x++) { const d = Math.hypot(x / 122, y / 21); if (d > 1) continue; const Y = hz + 38 + y; if (Y >= H) continue; const v = d > .93 ? GOLD[3] : d > .8 ? RED[2] : d > .74 ? GOLD[2] : ((x + y * 3) % 18 + 18) % 18 < 3 ? RED[3] : RED[(x + y) & 1 ? 1 : 2]; p.set(cx + x, Y, v); }
     return { c: p.done(), lights: [{ x: fx + 46, y: fy - 20, c: 'ff8a30', p: 0, s: 2 }, { x: fx + 40, y: fy - 14, c: 'ffb040', p: 2, s: 2 }], fire: { x: fx + 46, y: fy - 9 } };
 }
+/* ---------- สวน: หมู่บ้านหิมะยามค่ำ ---------- */
+const FIELD = R('7d8ccb 97a7dc b3c2ea cdd9f5 e3ebfb f4f8ff'), LAMP = R('f08a2c ffb347 ffd36e fff0b4');
+/* พื้นหิมะเรียบ ๆ เป็นเนินนุ่ม ใช้ทั้งในฉากและเป็นพื้นที่เลื่อนตามกล้อง */
+function snowfield(p, hz) {
+    const { w: W, h: H } = p, g = noise1(3), rnd = rng(12), cx = W >> 1;
+    for (let x = 0; x < W; x++) for (let y = hz + Math.round(Math.sin((x - cx) * .03) * 2); y < H; y++) { const q = (y - hz) / Math.max(60, H - hz), u = Math.abs(x - cx) / 90, a = Math.sin(q * 15 + Math.cos(u * 1.4) * 1.3 + g(u + 9) * 1.6); p.set(x, y, pick(FIELD, .62 + q * .16 + a * .13, x, y, .45)); }
+    for (let i = 0, n = W * (H - hz) / 420; i < n; i++) p.set(rnd() * W, hz + 6 + rnd() * (H - hz), 0xffffffff);
+}
+const WALLS = [R('5e1f30 8c2f3f b34450 cf6463'), R('1f3f5c 2f6181 4584a2 6aa9bf'), R('7a4a22 a86d33 cf9448 e8b96c'), R('24504a 357267 4f978a 78b8a6'), R('6a5a72 9486a0 bfb2c6 e2d8e4')];
+/* บ้านหันหน้าจั่ว: x = กึ่งกลาง, y = พื้น */
+function gable(p, x, y, w, h, wall, lights, k) {
+    const hw = w >> 1, rh = Math.round(w * .52);
+    p.rect(x - hw, y - h, w, h, (i, j, X, Y) => j % 6 === 5 ? wall[0] : pick(wall, .74 - i / w * .36, X, Y, .4));
+    for (let j = 0; j < rh; j++) { const e = Math.round(hw * j / rh); for (let i = -e; i <= e; i++) p.set(x + i, y - h - rh + j, (rh - j) % 6 === 1 ? wall[0] : pick(wall, .7 - (i + hw) / w * .36, x + i, y + j, .4)); }
+    for (let i = -hw - 8; i <= hw + 8; i++) { const top = y - h - rh - 7 + Math.round(Math.abs(i) * rh / hw); for (let j = 0; j < 9; j++) p.set(x + i, top + j, j > 7 ? SNOW[0] : pick(SNOW, (i < 0 ? .98 : .72) - j * .06, x + i, top + j, .5)); if (Math.abs(i) % 9 === 4 && Math.abs(i) <= hw) p.rect(x + i, top + 10, 2, 3, hex(['#ff5a5a', '#ffd35a', '#5ae08a', '#5ab4ff'][(Math.abs(i) / 9 | 0) % 4])), lights.push({ x: x + i + 1, y: top + 11, c: ['ff5a5a', 'ffd35a', '5ae08a', '5ab4ff'][(Math.abs(i) / 9 | 0) % 4], p: i }); }
+    pane(p, x - 5, y - h - (rh * .5 | 0), 11, 11); pane(p, x - hw + 7, y - h + 9, 13, 15); pane(p, x + hw - 20, y - h + 9, 13, 15); porch(p, x, y, k); spill(p, [x - hw + 13, x + hw - 14], y);
+}
+/* บ้านหลังคายาว มีปล่องไฟใหญ่ คืนตำแหน่งปล่อง */
+function long(p, x, y, w, h, wall, lights, k) {
+    const hw = w >> 1, rh = 34, cxh = x + (w * .24 | 0), top = y - h - rh - 20;
+    p.rect(x - hw, y - h, w, h, (i, j, X, Y) => j % 6 === 5 ? wall[0] : pick(wall, .74 - i / w * .36, X, Y, .4));
+    p.rect(cxh - 9, top, 19, 40, (i, j) => j % 5 === 4 || (i + (j / 5 | 0) % 2 * 4) % 8 === 7 ? hex('#5c2a34') : hex(i < 6 ? '#b8605a' : i < 14 ? '#9c4a4a' : '#7e383f'));
+    for (let j = 0; j < rh; j++) { const e = hw + 8 - Math.round((rh - j) * .55); for (let i = -e; i <= e; i++) p.set(x + i, y - h - rh + 2 + j, pick(SNOW, .98 - (i + e) / (2 * e) * .26 - j / rh * .22, x + i, y + j, .5)); }
+    p.rect(cxh - 12, top - 3, 25, 6, (i, j) => j < 4 ? SNOW[5 - (j >> 1)] : hex('#6a3038'));
+    for (let i = -hw - 7; i <= hw + 7; i++) { p.set(x + i, y - h + 2, SNOW[0]); if ((i + 200) % 9 === 0) p.rect(x + i, y - h + 3, 2, 3, hex(['#ff5a5a', '#ffd35a', '#5ae08a', '#5ab4ff'][((i + 200) / 9 | 0) % 4])), lights.push({ x: x + i + 1, y: y - h + 4, c: ['ff5a5a', 'ffd35a', '5ae08a', '5ab4ff'][((i + 200) / 9 | 0) % 4], p: i }); }
+    pane(p, x - hw + 8, y - h + 10, 15, 15); pane(p, x + hw - 23, y - h + 10, 15, 15); porch(p, x, y, k); spill(p, [x - hw + 15, x + hw - 16], y);
+    return { x: cxh, top: top - 3, roof: y - h - rh + 8 };
+}
+function pane(p, x, y, w, h) { p.rect(x - 2, y - 2, w + 4, h + 4, hex('#fff4e4')); p.rect(x, y, w, h, (i, j, X, Y) => i === w >> 1 || j === h >> 1 ? hex('#fff4e4') : pick(LAMP, .95 - Math.hypot(i - w / 2, j - h / 2) / w * .8, X, Y, .5)); p.rect(x - 3, y + h + 1, w + 6, 3, (i, j) => SNOW[5 - j]); }
+function porch(p, x, y, k) { const c = [RED, GREEN][k % 2]; p.rect(x - 8, y - 25, 16, 25, hex('#fff4e4')); p.rect(x - 6, y - 23, 12, 23, (i) => c[i < 5 ? 3 : 2]); p.disc(x - .5, y - 15, 4, k % 2 ? RED : GREEN, 4, .1); p.disc(x - .5, y - 15, 1.4, c); p.set(x + 4, y - 9, GOLD[4]); p.rect(x - 11, y - 2, 22, 4, (i, j) => SNOW[5 - (j >> 1)]); }
+function spill(p, xs, y) { for (const wx of xs) for (let j = 1; j < 20; j++) for (let i = -7 - j * .5 | 0; i < 7 + j * .5; i++) if (bay(wx + i & 1023, y + j) > .3 + j / 28) p.set(wx + i, y + j + 1, hex(j < 8 ? '#ffe2a8' : '#f0d4c4')); }
+function village(W, H, hz) {
+    const p = new Pix(W, H), rnd = rng(2412), cx = W >> 1, lights = [], sky = R('141a4a 1d2461 2c3280 47459c 6f5bb4 a078c4 d79ccb f6c3cf');
+    for (let y = 0; y <= hz + 4; y++) for (let x = 0; x < W; x++) p.set(x, y, pick(sky, Math.pow(y / hz, 1.25), x, y));
+    for (let i = 0, n = W * hz / 700; i < n; i++) { const x = rnd() * W | 0, y = rnd() * hz * .62 | 0, b = rnd(); p.set(x, y, hex(b > .5 ? '#ffffff' : '#aab4f0')); if (b > .92) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + a, y + c, hex('#8f9cf0')); }
+    const mx = cx + Math.min(96, W * .24) | 0, my = Math.max(84, hz * .33) | 0;
+    for (let y = -62; y <= 62; y++) for (let x = -62; x <= 62; x++) { const d = Math.hypot(x, y) / 62; if (d < 1 && (1 - d) * .8 > bay(mx + x & 1023, my + y & 1023)) p.set(mx + x, my + y, hex(d < .62 ? '#8c86d8' : '#5a58b4')); }
+    p.disc(mx, my, 26, R('e8d9b8 f6e9c8 fff4d8 fffbec ffffff'), 26, .3); for (const [a, b, r] of [[-9, -6, 5], [9, 5, 4], [-3, 12, 3], [8, -11, 2.4]]) for (let y = -6; y < 7; y++) for (let x = -6; x < 7; x++) if (x * x + y * y <= r * r) p.set(mx + a + x, my + b + y, hex('#f0e2c0'));
+    // เนินหิมะไกลสามชั้น
+    [[.40, 150, R('6a62b4 8078c6 9a92d6')], [.27, 110, R('8b88d0 a5a3e0 c2c2ee')], [.13, 80, R('a9b2e6 c4cdf2 dfe6fb')]].forEach(([amp, wl, r], k) => {
+        const n = noise1(70 + k); for (let x = 0; x < W; x++) { const u = (x - cx) / wl + 40, top = Math.round(hz - hz * amp * (.45 + n(u) * .6)); for (let y = Math.max(0, top); y <= hz + 4; y++) p.set(x, y, pick(r, .95 - (y - top) / 60, x, y, .6)); if (k && x % (k === 1 ? 7 : 11) === 0 && rnd() < .7) pine(p, x, top + 3, (k === 1 ? 11 : 20) + rnd() * 8 | 0, k === 1 ? R('4a4c94 5f64aa 7a82c0') : R('274a72 34648a 4c86a4'), true, rnd); }
+    });
+    snowfield(p, hz);
+    // บ้านเรียงจากกลางออกไปสองข้าง หลังกลางมีปล่องไฟที่ซานต้าปีน
+    const y0 = hz + 14, near = R('0f3d3c 175950 2a7a66 55a386'); let chim = null;
+    for (let x = cx + 118, k = 1; x < W + 60; x += 124, k++) { for (const s of [1, -1]) { const X = s > 0 ? x : 2 * cx - x, i = s > 0 ? k : k + 2; (i % 3 === 0 ? long : gable)(p, X, y0 + (i % 2) * 4, i % 3 === 0 ? 96 : 74, 36, WALLS[i % 5], lights, i); } }
+    for (let x = cx + 62; x < W + 20; x += 124) for (const X of [x, 2 * cx - x]) { pine(p, X + 3, y0 + 4, 44 + rnd() * 12 | 0, near, true, rnd); }
+    chim = long(p, cx, y0 + 2, 100, 36, WALLS[0], lights, 1);
+    for (let x = cx + 62; x < W + 20; x += 124) for (const X of [x - 4, 2 * cx - x + 4]) { p.rect(X, y0 - 14, 2, 34, hex('#2a2450')); p.rect(X - 2, y0 + 19, 6, 3, hex('#2a2450')); p.rect(X - 3, y0 - 24, 8, 10, (i, j) => i === 0 || i === 7 || j === 9 ? hex('#2a2450') : LAMP[j < 5 ? 3 : 2]); p.rect(X - 5, y0 - 27, 12, 4, (i, j) => SNOW[5 - (j >> 1)]); lights.push({ x: X + 1, y: y0 - 19, c: 'ffd070', p: X, s: 2 }); }
+    return { c: p.done(), lights, snow: true, chim };
+}
+function field(w, H, hz) { const p = new Pix(w, H); snowfield(p, hz); return p.done(); }
+/* ซานต้าปีนปล่องไฟ: ไต่ข้างปล่อง ข้ามขอบ แล้วหย่อนตัวลงไป */
+function climber(f) {
+    const p = new Pix(40, 46), skin = R('b87058 e0a080 f8ccaa ffe0c8'), a = f ? 0 : 4;
+    p.disc(10, 25, 9, BROWN, 11, .12); p.rect(8, 12, 6, 4, BROWN[2]); p.line(12, 15, 21, 20, GOLD[2], 2);                     // ถุงของขวัญ
+    p.line(18, 33, 16 + a, 39 - a, RED[2], 5); p.line(24, 33, 27, 36 + a, RED[3], 5); p.rect(15 + a, 40 - a, 8, 4, INK); p.rect(26, 37 + a, 8, 4, INK);
+    p.disc(21, 26, 8, RED, 9, .1); p.rect(14, 29, 15, 3, INK); p.rect(21, 29, 4, 3, GOLD[4]); p.rect(14, 34, 15, 2, WHITE[5]);
+    p.line(24, 21, 33, 15 + a, RED[4], 5); p.disc(35, 15 + a, 3, WHITE, 3, .1);
+    p.disc(23, 13, 6, skin, 5.6, .1); p.disc(25, 17, 6, WHITE, 5, .15); p.disc(29, 13, 1.6, skin, 1.4, .3); p.rect(26, 11, 2, 2, INK);
+    p.poly([[15, 10], [29, 9], [22, 0], [12, 2]], (x, y) => pick(RED, .85 - (x - 12) * .02, x, y, .5)); p.rect(15, 8, 15, 4, (i, j) => WHITE[5 - (j >> 1)]); p.disc(11, 4, 3, WHITE, 3, .15); p.outline(INK); return p.done();
+}
+function drawClimber(x, c, t) {
+    const u = t % 13, im = fly('climb', climber, u < 6 && u % 1.0 < .5 ? 1 : 0), up = c.top - c.roof;
+    for (let i = 0; i < 4; i++) { const q = (t * .22 + i / 4) % 1, r = 2 + q * 5 | 0; if (u > 5 && u < 10.5) break; x.globalAlpha = (1 - q) * .55; x.fillStyle = '#ffffff'; const X = Math.round(c.x + 2 + Math.sin(q * 5 + i) * 5 + q * 10), Y = Math.round(c.top - 4 - q * 44); x.fillRect(X - r, Y - r + 1, r * 2, r * 2 - 2); x.fillRect(X - r + 1, Y - r, r * 2 - 2, r * 2); } x.globalAlpha = 1;
+    if (u < 6) { const s = Math.floor(u * 2) / 12; x.drawImage(im, c.x - 42, Math.round(c.roof - 40 + up * s)); }                           // ไต่ขึ้นทีละก้าว
+    else if (u < 7) { const q = u - 6; x.drawImage(im, Math.round(c.x - 42 + q * 21), Math.round(c.top - 40 - Math.sin(q * Math.PI) * 8)); }  // ข้ามขอบปล่อง
+    else if (u < 10) { const d = Math.round(Math.max(0, u - 7.6) / 2.4 * 42), h = 42 - d; if (h > 0) x.drawImage(im, 0, 0, 40, h, c.x - 21, c.top - 40 + d, 40, h); }
+}
+
 /* ลบขอบบนของพื้นแบบจุดสาน ให้กลืนกับภาพข้างหลัง */
 function fadeTop(c, y0, n) { const x = c.getContext('2d'), im = x.getImageData(0, y0, c.width, n), d = new Uint32Array(im.data.buffer); for (let y = 0; y < n; y++) for (let i = 0; i < c.width; i++) if (y / n < bay(i, y)) d[y * c.width + i] = 0; x.putImageData(im, 0, y0); return c; }
 function scene(i, W, H, hz) { return i === 3 ? outdoors(W, H, hz, { day: true, village: true, pines: true, gap: 190 }) : i === 2 ? room(W, H, hz) : outdoors(W, H, hz, i === 1 ? { aurora: true, pines: true, gap: 96 } : { village: true, pines: true, gap: 190 }); }
@@ -724,5 +794,5 @@ function bigGift() {
     bow(lid, 60, 24, 19, GOLD); lid.rect(56, 32, 9, 7, GOLD[2]); lid.outline(INK);
     return big = { body: body.done(), lid: lid.done() };
 }
-return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, framed, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
+return { TW, TH, BX, BY, SW, LEAFSW, LIGHTS, KINDS, GROUND, TOPS, DEFCOL, SIZES, SHAPES, far, framed, putItem, drawItem, Pix, COL, drawString, fitString, sprite, topper, renderTree, bareTree, scene, outdoors, village, field, drawClimber, fadeTop, drawLights, treeShadow, drawFire, bigGift, drawSleigh, SLEIGH_W, cloud, rng };
 })();

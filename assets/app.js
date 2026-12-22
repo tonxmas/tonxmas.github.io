@@ -48,13 +48,15 @@ let toastTimer; function toast(t) { $('toast').textContent = t; $('toast').hidde
 
 /* ================= ผืนวาด ================= */
 /* ขนาดพิกเซลศิลป์: จอคมชัดสูงใช้ครึ่งขั้นได้ ต้นจะได้ไม่เล็กเกินไปบนจอเตี้ย */
-const step = v => Math.max(1, dpr >= 2 ? Math.floor(v * 2) / 2 : Math.floor(v));
+const pixStep = v => Math.max(1, dpr >= 2 ? Math.floor(v * 2) / 2 : Math.floor(v));
+/* ระดับซูมของสวน: จอแนวนอนเตี้ย, โทรศัพท์, คอม (เริ่มที่ช่องที่สอง) */
+const zooms = () => innerHeight < 500 ? [.5, .67, 1, 1.5] : innerWidth < 700 ? [.67, 1, 1.5, 2] : [1, 2, 3, 4];
 function resize() {
     const r = $('stage').getBoundingClientRect(); if (!r.width || !r.height) return;
     dpr = Math.max(1, devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    if (view === 'grove') S = Math.max(1, Math.round(gv.zoom * dpr)); else if (view === 'pick') S = step(Math.min(cv.width / 214, ($('pickBox').getBoundingClientRect().top - r.top - (innerWidth <= 860 ? 92 : 104)) * dpr / 256)); else if (view === 'home') S = Math.max(1, Math.floor(Math.min(cv.width / 230, cv.height / (cv.height > cv.width ? 480 : 380)))); else {
+    if (view === 'grove') S = pixStep(zooms()[gv.zoom] * dpr); else if (view === 'pick') S = pixStep(Math.min(cv.width / 214, ($('pickBox').getBoundingClientRect().top - r.top - (innerWidth <= 860 ? 92 : 104)) * dpr / 256)); else if (view === 'home') S = Math.max(1, Math.floor(Math.min(cv.width / 230, cv.height / (cv.height > cv.width ? 480 : 380)))); else {
         const top = view === 'gift' ? (innerWidth <= 1080 ? 60 : 130) : innerWidth <= 860 ? 50 : 30;
-        S = step(Math.min(cv.width / 214, (cv.height - top * dpr) / viewH(curDesign())));
+        S = pixStep(Math.min(cv.width / 214, (cv.height - top * dpr) / viewH(curDesign())));
     }
     W = Math.ceil(cv.width / S); H = Math.ceil(cv.height / S); nat.width = W; nat.height = H; nx.imageSmoothingEnabled = false;
     if (view === 'grove') { bgKey = ''; layoutGrove(); } else if (view === 'pick') { bgKey = ''; layoutPick(); } else if (view === 'home') { bgKey = ''; layoutHome(); } else { baseY = H - 40 - Math.max(0, Math.round((H - 300) * .3));
@@ -410,9 +412,9 @@ async function drawPic(kind, words, font) {
     const o = el('canvas', { width: w * z, height: h * z }), y = o.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, w * z, h * z);
     if (words) {
         let px = tall ? 88 : 68; const f = () => { y.font = `600 ${px}px '${fam}', system-ui, sans-serif`; }; f(); while (px > 24 && y.measureText(words).width > w * z - 110) { px -= 2; f(); }
-        const ty = tall ? (by + 32 + h - 10) / 2 * z : (by + 24 + h - 8) / 2 * z; y.textAlign = 'center'; y.textBaseline = 'middle';
+        const ty = tall ? (by + 32 + h - 10) / 2 * z : (by + 24 + h - 8) / 2 * z; y.textAlign = 'left'; const lx = (w * z - y.measureText(words).width) / 2; y.textBaseline = 'middle';
         const top = (by + 4) * z, shade = y.createLinearGradient(0, top, 0, h * z); shade.addColorStop(0, 'rgba(12, 20, 58, 0)'); shade.addColorStop(.55, 'rgba(12, 20, 58, .55)'); shade.addColorStop(1, 'rgba(12, 20, 58, .8)'); y.fillStyle = shade; y.fillRect(0, top, w * z, h * z - top);
-        y.shadowColor = 'rgba(12, 20, 58, .6)'; y.shadowBlur = px * .35; y.fillStyle = '#fff'; y.fillText(words, w * z / 2, ty);
+        y.shadowColor = 'rgba(12, 20, 58, .6)'; y.shadowBlur = px * .35; y.fillStyle = '#fff'; y.fillText(words, lx, ty);
     }
     return new Promise((ok, no) => o.toBlob(b => b ? ok(b) : no(new Error('ทำภาพไม่สำเร็จ ลองใหม่อีกครั้ง')), 'image/png'));
 }
@@ -491,7 +493,7 @@ $('giftBox').addEventListener('keydown', e => { if (e.key === 'Escape') foldCard
 $('openGift').onclick = openGift;
 
 /* ================= สวน ================= */
-const gv = { x: 0, zoom: innerWidth < 700 ? 1 : 2, data: null, slots: [], hz: 0, sky: null, ground: null, fresh: 0, born: 0 };
+const gv = { x: 0, zoom: 1, data: null, slots: [], hz: 0, sky: null, ground: null, fresh: 0, born: 0 };
 /* สวนตัวอย่าง: [ป้าย, ทรง, สีต้น, หิมะ, ยอด, สียอด, สายพาด, สีสาย, ของแขวน, สีของ] */
 const SHOW = [['คลาสสิก', 0, 0, 1, 0, 1, 'lights', 0, ['ball', 'bell', 'cane', 'sock'], [0, 1]], ['ชมพูหวาน', 2, 3, 2, 4, 5, 'beads', 6, ['heart', 'bow', 'lolly', 'ball'], [5, 0, 6]], ['ราชินีหิมะ', 1, 2, 3, 3, 6, 'lights', 2, ['flake', 'icicle', 'drop', 'ball'], [3, 6]],
     ['ขนมหวาน', 0, 0, 0, 2, 0, 'tinsel', 0, ['ginger', 'cane', 'lolly', 'stripe'], [0, 5]], ['ฟ้าใส', 0, 1, 2, 1, 6, 'beads', 6, ['ball', 'flake', 'star', 'drop'], [3, 6]], ['ทองระยับ', 1, 0, 0, 0, 1, 'lights', 1, ['ball', 'star', 'bell', 'disco'], [1]],
@@ -525,17 +527,20 @@ setInterval(async () => {
         const x = gv.x; countGrove(); layoutGrove(); gv.x = x; clampCam(); dirty = true;
     } catch { /* รอบหน้าลองใหม่ */ }
 }, 15000);
-function makeLand(hz) { gv.hz = hz; gv.sky = A.scene(1, W, H, hz); gv.gw = Math.max(420, Math.ceil(W * .75)); gv.ground = A.fadeTop(A.outdoors(gv.gw, H, hz, { aurora: true }).c, hz + 34, 26); makeFlakes(W * H / 2200); }
+function makeLand(hz) { const town = view === 'grove'; gv.hz = hz; gv.sky = town ? A.village(W, H, hz) : A.scene(1, W, H, hz); gv.gw = Math.max(420, Math.ceil(W * .75)); gv.ground = A.fadeTop(town ? A.field(gv.gw, H, hz) : A.outdoors(gv.gw, H, hz, { aurora: true }).c, hz + 34, 26); makeFlakes(W * H / 2200); }
 function layoutGrove() {
-    const foot = Math.ceil(($('stage').getBoundingClientRect().bottom - $('groveBar').getBoundingClientRect().top) * dpr / S), bottom = H - foot; gv.hz = Math.round(Math.max(bottom * .44, Math.min(150, bottom * .6)));
-    const lastB = bottom - 36, first = Math.min(lastB, Math.max(gv.hz + 32, 252)), rowsN = clamp(Math.min(Math.floor((lastB - first) / 70) + 1, Math.ceil(gv.data.plants.length * 176 / Math.max(176, W - 120))), 1, 6), step = rowsN > 1 ? Math.min(92, (lastB - first) / (rowsN - 1)) : 0;
+    const foot = Math.ceil(($('stage').getBoundingClientRect().bottom - $('groveBar').getBoundingClientRect().top) * dpr / S), bottom = H - foot;
+    // ต้นน้อยเรียงแถวเดียวให้เห็นเต็มต้น ต้นเยอะค่อยเพิ่มแถวหลัง สลับช่องกันไม่ให้บังพอดี
+    const n = gv.data.plants.length, lastB = bottom - 20 - Math.ceil(27 * dpr / S), first = Math.min(lastB, 360), rowsN = clamp(Math.min(Math.floor((lastB - first) / 84) + 1, Math.ceil(n * 186 / (W * 3))), 1, 6), step = rowsN > 1 ? Math.min(92, (lastB - first) / (rowsN - 1)) : 0, wide = rowsN > 1 ? 186 : 156;
+    gv.hz = Math.round(clamp(lastB - (rowsN - 1) * step - 160, Math.min(120, bottom * .5), bottom * .74));
     const mid = Math.floor((rowsN - 1) / 2), ord = Array.from({ length: rowsN }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2)).map(r => (r + rowsN) % rowsN);
-    gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], n = Math.floor(i / rowsN), c = (n % 2 ? 1 : -1) * Math.ceil(n / 2), j = A.rng((p.seed || p.id) * 97)(); return { p, r, x: Math.round(c * 176 + (r % 2 ? 88 : 0) * (rowsN > 1 ? 1 : 0) + (j - .5) * 22), y: Math.round(lastB - (rowsN - 1 - r) * step) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
+    gv.slots = gv.data.plants.map((p, i) => { const r = ord[i % rowsN], k = Math.floor(i / rowsN), c = (k % 2 ? 1 : -1) * Math.ceil(k / 2), j = A.rng((p.seed || p.id) * 97)() - .5; return { p, r, x: Math.round(c * wide + (r % 2 && rowsN > 1 ? wide / 2 : 0) + j * 14), y: Math.round(lastB - (rowsN - 1 - r) * step - (rowsN < 2 && k % 2 ? 16 : 0)) }; }).sort((a, b) => a.y - b.y || a.x - b.x);
+    if (rowsN < 2 && n % 2 === 0) gv.slots.forEach(o => o.x -= wide / 2);   // จำนวนคู่ ขยับให้ทั้งแถวอยู่กลางจอ
     makeLand(gv.hz);
     if (gv.fresh) { const s = gv.slots.find(s => s.p.id === gv.fresh); if (s) { gv.x = s.x; gv.born = performance.now() / 1000; } gv.freshId = gv.fresh; gv.fresh = 0; }
-    clampCam(); $('zoomOut').disabled = gv.zoom <= 1; $('zoomIn').disabled = gv.zoom >= 3;
+    clampCam(); $('zoomOut').disabled = !gv.zoom || pixStep(zooms()[gv.zoom - 1] * dpr) === S; $('zoomIn').disabled = gv.zoom > 2;
 }
-function clampCam() { const xs = gv.slots.map(s => s.x), a = Math.min(0, ...xs), b = Math.max(0, ...xs), m = Math.max(0, (b - a + 220 - W) / 2), c = (a + b) / 2; gv.x = gv.slots.length ? clamp(gv.x, c - m, c + m) : 0; $('tag').hidden = true; }
+function clampCam() { const xs = gv.slots.map(s => s.x), a = Math.min(0, ...xs), b = Math.max(0, ...xs), m = Math.max(0, (b - a + 170 - W) / 2), c = (a + b) / 2; gv.x = gv.slots.length ? clamp(gv.x, c - m, c + m) : 0; $('tag').hidden = true; }
 function drawLand(cam) {
     const cut = gv.hz + 34, half = gv.gw >> 1;
     nx.drawImage(gv.sky.c, 0, 0); // พื้นหิมะเลื่อนตามกล้อง ต่อกันด้วยภาพกลับด้านให้ไร้รอยต่อ
@@ -543,6 +548,9 @@ function drawLand(cam) {
 }
 function drawGrove(t) {
     if (!gv.sky) return; const cam = Math.round(gv.x - W / 2); drawLand(cam);
+    // ซานต้าสองคน: นั่งเลื่อนกวางผ่านฟ้า กับปีนปล่องไฟบ้านหลังกลาง
+    const now = still.matches ? 3 : t, u = (now / 19 + .3) % 1; A.drawLights(nx, gv.sky.lights, 0, 0, t); A.drawClimber(nx, gv.sky.chim, now);
+    A.drawSleigh(nx, Math.round(u * (W + A.SLEIGH_W + 60) - A.SLEIGH_W), Math.round(Math.max(56 * dpr / S, gv.hz * .15) + Math.sin(u * 7) * 6), now);
     let budget = 3; const labels = [], near = gv.slots.filter(s => Math.abs(s.x - gv.x) < W / 2 + 130);
     const hid = s => near.some(o => o.y > s.y && Math.abs(o.x - s.x) < 74 * (1 - (o.y - s.y - 10) / 230) + plateW(s.p) / 2 && o.y - 224 < s.y);   // ป้ายที่ต้นข้างหน้าบังไม่ต้องวาด
     for (const s of gv.slots) {
@@ -550,12 +558,18 @@ function drawGrove(t) {
         if (!s.p.art) { if (!budget) { continue; } budget--; s.p.art = A.renderTree(A.framed(s.p.design)); }
         const ox = x - A.BX, oy = s.y - A.BY, g = s.p.id === gv.freshId && !still.matches ? clamp((t - gv.born) / 1.1, 0, 1) : 1; A.treeShadow(nx, x, s.y + 4, 80);
         if (g >= 1) { nx.drawImage(s.p.art.c, ox, oy); A.drawLights(nx, s.p.art.lights, ox, oy, t); } else { const h = Math.round(A.BY * g / 6) * 6; if (h) nx.drawImage(s.p.art.c, 0, 0, A.TW, A.BY + 6, x - Math.round(A.BX * g), s.y - h, Math.round(A.TW * g), h + 6); }
-        if (hid(s)) continue; nx.fillStyle = '#18204a'; const w = plateW(s.p); nx.fillRect(x - (w >> 1) - 1, s.y + 9, w + 2, plateH() + 2); nx.fillStyle = s.p.mine ? '#ffd95e' : '#ffffff'; nx.fillRect(x - (w >> 1), s.y + 10, w, plateH());
+        if (hid(s)) continue;
         labels.push(s);
     }
     snow(t); cx.imageSmoothingEnabled = false; cx.drawImage(nat, 0, 0, W * S, H * S);
-    cx.font = labelFont(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#18204a';
-    labels.forEach(s => { const x = s.x - cam, y = s.y + 10 + plateH() / 2; cx.fillText(s.p.label, x * S, y * S + dpr); });
+    // ป้ายชื่อ: คำนวณจุดเริ่มเอง เพราะบางเบราว์เซอร์บนมือถือไม่จัดกลางข้อความให้
+    cx.font = labelFont(); cx.textAlign = 'left'; cx.textBaseline = 'middle';
+    const put = []; labels.sort((a, b) => Math.abs(a.x - gv.x) - Math.abs(b.x - gv.x));   // วาดจากกลางจอออกไป ป้ายที่จะทับกันให้ข้าม
+    for (const s of labels) {
+        const tw = cx.measureText(s.p.label).width, h = 25 * dpr, w = tw + 22 * dpr, mid = (s.x - cam) * S, x = Math.round(mid > 0 && mid < cv.width ? clamp(mid - w / 2, 6 * dpr, cv.width - w - 6 * dpr) : mid - w / 2), y = Math.round((s.y + 16) * S);
+        if (put.some(o => x < o[0] + o[2] && o[0] < x + w && y < o[1] + h && o[1] < y + h)) continue; put.push([x, y, w]);
+        cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, h / 2); else cx.rect(x, y, w, h); cx.fillStyle = s.p.mine ? '#ffd95e' : '#ffffff'; cx.fill(); cx.fillStyle = '#18204a'; cx.fillText(s.p.label, x + (w - tw) / 2, y + h / 2 + dpr);
+    }
 }
 const labelFont = () => `600 ${13.5 * dpr}px Prompt, system-ui, sans-serif`, plateH = () => Math.ceil(20 * dpr / S);
 function plateW(p) { const k = S + '|' + dpr; if (p.wk !== k) { cx.font = labelFont(); p.w = Math.ceil((cx.measureText(p.label).width + 14 * dpr) / S); p.wk = k; } return p.w; }
@@ -569,7 +583,7 @@ function showTag(p, ev) {
     if (p.mine || gv.data.keeper) { const b = el('button', { type: 'button', textContent: 'ถอนออกจากสวน', onclick: async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'กดอีกครั้งเพื่อถอน'; return; } try { await api('unplant', { id: p.id, code: gv.data.code }); const x = gv.x; await loadGrove(gv.data.code); if (gv.data.pack) history.replaceState(null, '', urlOf('grove', gv.data.pack)); gv.x = x; layoutGrove(); dirty = true; } catch (e) { toast(e.message); } } }); t.append(b); }
     t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = clamp(ev.clientX - r.width / 2, 8, innerWidth - r.width - 8) + 'px'; t.style.top = clamp(ev.clientY - r.height - 14, 60, innerHeight - r.height - 8) + 'px';
 }
-function zoom(d) { gv.zoom = clamp(gv.zoom + d, 1, 3); resize(); } $('zoomIn').onclick = () => zoom(1); $('zoomOut').onclick = () => zoom(-1);
+function zoom(d) { gv.zoom = clamp(gv.zoom + d, 0, 3); resize(); } $('zoomIn').onclick = () => zoom(1); $('zoomOut').onclick = () => zoom(-1);
 
 /* ================= เปลี่ยนหน้า ================= */
 let navN = 0;
